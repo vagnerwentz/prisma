@@ -1,5 +1,5 @@
 import { KeyRound, LogOut, Mail, Monitor, Moon, ShieldCheck, Sun, Trash2 } from 'lucide-react'
-import { Outlet, useMatch, useNavigate } from 'react-router'
+import { Outlet, useMatch, useNavigate, useSearchParams } from 'react-router'
 import { BottomNav } from '@/components/BottomNav'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Wordmark } from '@/components/brand/PrismLogo'
@@ -20,7 +20,11 @@ import { cn } from '@/lib/utils'
 
 export function AppLayout() {
   // O cabeçalho acompanha a largura da tela aberta: a Análise alarga no computador (docs/fase-2.md, 4).
-  const wide = useMatch('/analise') !== null
+  const [params] = useSearchParams()
+  const analysis = useMatch('/analise') !== null
+  // Lançamentos alarga só em Saídas e Entradas, que têm o quadro ao lado da lista (2.16).
+  const exploring = useMatch('/lancamentos') !== null && (params.has('tipo') || params.has('categoria'))
+  const wide = analysis || exploring
   return (
     <ToConfirmProvider>
       <div className="min-h-dvh bg-background">

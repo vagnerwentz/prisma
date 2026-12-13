@@ -126,10 +126,10 @@ function Overview({ summary, monthName, monthParam }: { summary: MonthlySummary;
       ) : (
         // Celular: Entrou e Saiu lado a lado, Aportado (o fluxo do mês: aportes menos resgates, I.9) embaixo em linha. A partir de 640px, três colunas.
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Figure icon={<HandCoins />} tint={incomeTint} label="Entrou">
+          <Figure icon={<HandCoins />} tint={incomeTint} label="Entrou" to={`/lancamentos?mes=${monthParam}&tipo=entradas`}>
             {incomeCents > 0 ? <span className="text-spectrum">{formatCents(incomeCents)}</span> : formatCents(0)}
           </Figure>
-          <Figure icon={<Receipt />} label="Saiu" note={cardNote} to={`/analise?mes=${monthParam}`}>
+          <Figure icon={<Receipt />} label="Saiu" note={cardNote} to={`/lancamentos?mes=${monthParam}&tipo=saidas`}>
             {signed(expenseCents)}
           </Figure>
           <Figure
@@ -216,7 +216,7 @@ function Figure({
   hint?: string
   note?: string
   wide?: boolean
-  // Com destino, o bloco inteiro vira um link (o "Saiu" abre a análise do mês).
+  // Com destino, o bloco inteiro vira um link ("Entrou" e "Saiu" abrem a lista que soma aquele número).
   to?: string
   children: ReactNode
 }) {

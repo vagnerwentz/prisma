@@ -54,8 +54,8 @@ export function VariationBlock({ month }: { month: string }) {
 function Row({ reason, month, previousName }: { reason: VariationReason; month: string; previousName: string }) {
   const title = reasonTitle(reason)
   const detail = reasonDetail(reason, previousName)
-  // Categoria abre a lista dela no mês, como em "Onde foi o dinheiro".
-  const to = reason.kind === 'Category' ? `/lancamentos?mes=${month}&categoria=${reason.categoryId ?? 'sem'}` : undefined
+  // Categoria abre a lista dela no mês, nas Saídas dos Lançamentos.
+  const to = reason.kind === 'Category' ? `/lancamentos?mes=${month}&tipo=saidas&categoria=${reason.categoryId ?? 'sem'}` : undefined
 
   const content = (
     <>

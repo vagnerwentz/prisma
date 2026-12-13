@@ -24,15 +24,20 @@ export type TimelineDay<T extends TimelineTransaction> = { date: string; entries
 // de uma transferência também (2.3), com o valor transferido. As parcelas ficam em ordem (a API não as
 // devolve assim): a primeira da entrada é a parcela 1, cuja fatura a linha mostra na compra movida. Os proventos
 // do mesmo dia na mesma conta também viram uma entrada (quem tem 15 FIIs recebe 15 no mesmo dia).
-export function buildTimeline<T extends TimelineTransaction>(transactions: T[]): TimelineDay<T>[] {
+// dateOf: o dia em que a linha aparece. Pela data de caixa (2.16), a lista vem reordenada por quem chama.
+export function buildTimeline<T extends TimelineTransaction>(
+  transactions: T[],
+  dateOf: (t: T) => string = (t) => t.purchaseDate,
+): TimelineDay<T>[] {
   const days: TimelineDay<T>[] = []
   const purchases = new Map<string, Extract<TimelineEntry<T>, { kind: 'purchase' }>>()
   const transfers = new Map<string, Extract<TimelineEntry<T>, { kind: 'transfer' }>>()
 
   for (const transaction of transactions) {
     let day = days.at(-1)
-    if (day?.date !== transaction.purchaseDate) {
-      day = { date: transaction.purchaseDate, entries: [] }
+    const date = dateOf(transaction)
+    if (day?.date !== date) {
+      day = { date, entries: [] }
       days.push(day)
     }
 
@@ -51,7 +56,7 @@ export function buildTimeline<T extends TimelineTransaction>(transactions: T[]):
 
     if (transaction.assetId) {
       const accountId = transaction.accountId ?? ''
-      const key = `payouts:${transaction.purchaseDate}:${accountId}`
+      const key = `payouts:${date}:${accountId}`
       const existing = day.entries.find((e) => e.kind === 'payouts' && e.key === key)
       if (existing?.kind === 'payouts') {
         existing.items.push(transaction)

@@ -1,4 +1,4 @@
-import type { TimelineDay, TimelineEntry, TimelineTransaction } from './timeline'
+import { buildTimeline, type TimelineDay, type TimelineEntry, type TimelineTransaction } from './timeline'
 
 type Editable = TimelineTransaction & { statementId?: string | null }
 
@@ -26,4 +26,14 @@ export function entryKey<T extends TimelineTransaction>(entry: TimelineEntry<T>)
 export function findEntry<T extends TimelineTransaction>(days: TimelineDay<T>[], key: string): TimelineEntry<T> | undefined {
   for (const day of days) for (const entry of day.entries) if (entryKey(entry) === key) return entry
   return undefined
+}
+
+// O lançamento do painel. Vista pela data de caixa, a parcela está sozinha na lista: o painel lê a compra inteira
+// (`purchase`), senão salvar a compra a encolheria para essa parcela (docs/fase-2.md, 2.16, regra 9).
+export function sheetEntry<T extends TimelineTransaction>(
+  days: TimelineDay<T>[],
+  purchase: T[] | null,
+  key: string,
+): TimelineEntry<T> | undefined {
+  return findEntry(purchase ? buildTimeline(purchase) : days, key)
 }
