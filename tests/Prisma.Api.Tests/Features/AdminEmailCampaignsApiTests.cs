@@ -17,10 +17,9 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Disparos de e-mail pelo admin (docs/admin-email.md, seção 4; AE.4): um modelo e um público, com prévia, teste, confirmação da
-// contagem, ninguém duas vezes e o teto por disparo. Cada teste roda num banco próprio: o compartilhado guarda contas não
+// contagem, ninguém duas vezes e o teto por disparo. Cada teste roda num banco próprio: o da classe guardaria contas não
 // confirmadas de outros testes, e o público (e o teto) viraria imprevisível.
-[Collection(ApiCollection.Name)]
-public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsyncLifetime
+public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IAsyncLifetime
 {
     // Segunda, 19/10/2026, 12:00 em São Paulo.
     private static readonly DateTime Start = new(2026, 10, 19, 15, 0, 0, DateTimeKind.Utc);

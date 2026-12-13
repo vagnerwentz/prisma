@@ -12,8 +12,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Tabela global de taxas do CDI (docs/renda-fixa.md, 2.4), contra o Postgres das migrations reais: a chave única que torna
 // a sincronização idempotente, os limites da taxa, e o fato de ser de todos (sem dono, sem filtro).
-[Collection(ApiCollection.Name)]
-public sealed class ReferenceRateTableTests(PostgresFixture postgres)
+public sealed class ReferenceRateTableTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private static readonly DateTime Fetched = new(2026, 10, 17, 12, 0, 0, DateTimeKind.Utc);
 

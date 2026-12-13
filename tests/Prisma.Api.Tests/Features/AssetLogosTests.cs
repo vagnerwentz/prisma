@@ -13,8 +13,7 @@ using static Prisma.Api.Tests.Market.FakeAssetListSource;
 namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, etapa 4: os logos baixados, limpos, guardados e servidos pelo Prisma.
-[Collection(ApiCollection.Name)]
-public sealed class AssetLogosTests(PostgresFixture postgres)
+public sealed class AssetLogosTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string BbasUrl = "https://icons.example/BBAS3.svg";
     private const string ItsaUrl = "https://icons.example/ITSA4.svg";

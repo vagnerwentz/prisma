@@ -10,8 +10,7 @@ namespace Prisma.Api.Tests.Features;
 // e PATCH /statements/{id} movendo compras (regras 4, 5 e 6, tarefa 6).
 // Cartão "fecha 26, vence 5", como o do dono: a fatura 2026-10 fecha em 26/09 e vence em 05/10; a
 // 2026-11 fecha em 26/10 e vence em 05/11.
-[Collection(ApiCollection.Name)]
-public sealed class StatementAlignmentTests(PostgresFixture postgres)
+public sealed class StatementAlignmentTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.8 Caixa da corretora": a nota vinculada a uma conta debita (compra) ou credita (venda) o
 // caixa dela, por uma liquidação líquida que a nota manda. Os valores esperados saem da tabela da especificação.
-[Collection(ApiCollection.Name)]
-public sealed class TradeNoteSettlementApiTests(PostgresFixture postgres)
+public sealed class TradeNoteSettlementApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

@@ -4,8 +4,7 @@ using Shouldly;
 
 namespace Prisma.Api.Tests;
 
-[Collection(ApiCollection.Name)]
-public sealed class HealthTests(PostgresFixture postgres)
+public sealed class HealthTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     [Fact]
     public async Task Health_returns_200_when_database_is_reachable()

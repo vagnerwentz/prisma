@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 // docs/fase-2.md, 2.15 (etapa 2.26, tarefa 3): o gerador do débito automático contra o Postgres. As séries
 // nascem pelo domínio (a API delas é a tarefa 4). Conta corrente Itaú. Horários em UTC: meia-noite e meia em
 // São Paulo é 03:30 UTC.
-[Collection(ApiCollection.Name)]
-public sealed class AutoDebitRunnerTests(PostgresFixture postgres)
+public sealed class AutoDebitRunnerTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

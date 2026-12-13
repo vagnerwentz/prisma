@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.7c1": a curadoria dos eventos (arquivo) vira tabela; o ativo antigo entra inativo; os
 // eventos valem sozinhos na carteira. O caso real do dono: BCFF11 → BTHF11.
-[Collection(ApiCollection.Name)]
-public sealed class CorporateEventsTests(PostgresFixture postgres)
+public sealed class CorporateEventsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record AssetDto(Guid Id, string Symbol, bool IsActive, string? ConvertedToSymbol, string? ConvertedOn);
 

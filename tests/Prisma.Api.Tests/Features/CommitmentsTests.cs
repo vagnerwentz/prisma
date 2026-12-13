@@ -6,8 +6,7 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Etapa 2.8 (docs/fase-2.md, 2.6), com o exemplo da regra. Hoje é 15/10/2026 em São Paulo.
-[Collection(ApiCollection.Name)]
-public sealed class CommitmentsTests(PostgresFixture postgres)
+public sealed class CommitmentsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

@@ -8,8 +8,7 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Toda resposta de erro sai como ProblemDetails em pt-BR, inclusive a exceção que ninguém previu.
-[Collection(ApiCollection.Name)]
-public sealed class ErrorResponsesTests(PostgresFixture postgres)
+public sealed class ErrorResponsesTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // Relógio que passa a falhar sob comando: provoca uma exceção dentro de um endpoint qualquer.
     private sealed class BrokenClock : IClock

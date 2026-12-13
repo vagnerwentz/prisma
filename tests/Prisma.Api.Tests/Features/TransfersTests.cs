@@ -8,8 +8,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Etapa 1.10 (docs/fase-1.md, 2.3). Cartão que fecha dia 5 e vence dia 12; compra de 10/03/2026
 // em 3x cai nas faturas de abril (fecha 05/04), maio e junho.
-[Collection(ApiCollection.Name)]
-public sealed class TransfersTests(PostgresFixture postgres)
+public sealed class TransfersTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

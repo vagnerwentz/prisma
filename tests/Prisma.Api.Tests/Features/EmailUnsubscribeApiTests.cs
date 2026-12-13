@@ -16,13 +16,12 @@ namespace Prisma.Api.Tests.Features;
 
 // Deixar de receber o e-mail de relacionamento (docs/admin-email.md, seção 5; AE.6): o link do e-mail (a página e o botão de um clique do
 // cliente de e-mail, RFC 8058) e o menu da conta. O link não tem sessão; o menu tem.
-[Collection(ApiCollection.Name)]
-public sealed class EmailUnsubscribeApiTests(PostgresFixture postgres)
+public sealed class EmailUnsubscribeApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private readonly FakeClock _clock = new(new DateTime(2026, 11, 4, 15, 0, 0, DateTimeKind.Utc));
     private readonly LogSink _logs = new();
 
-    // O banco é o mesmo para todas as classes e cada cadastro deixa um e-mail na fila: com o lote padrão, o e-mail que o teste
+    // O banco é o mesmo para os testes da classe e cada cadastro deixa um e-mail na fila: com o lote padrão, o e-mail que o teste
     // espera pode ficar para a execução seguinte.
     private static readonly Dictionary<string, string> DefaultSettings = new()
     {

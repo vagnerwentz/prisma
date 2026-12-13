@@ -8,8 +8,7 @@ using Shouldly;
 
 namespace Prisma.Api.Tests.Features;
 
-[Collection(ApiCollection.Name)]
-public sealed class AuthTests(PostgresFixture postgres)
+public sealed class AuthTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Password = PrismaApiFactory.Password;
 

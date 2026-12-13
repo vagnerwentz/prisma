@@ -7,8 +7,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/patrimonio.md, I.9: "acompanhar o caixa" é opção da conta de investimento, desligada por padrão. A API só acrescenta: o pedido
 // de uma tela aberta antes do deploy não manda o campo.
-[Collection(ApiCollection.Name)]
-public sealed class AccountTracksCashApiTests(PostgresFixture postgres)
+public sealed class AccountTracksCashApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record AccountDto(Guid Id, string Name, string Type, bool IsActive, bool TracksCash);
 

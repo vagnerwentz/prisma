@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Etapa A.3: o que a pessoa exclui fica restaurável pelo "Desfazer" por 30 minutos e depois sai do banco de vez (a
 // política promete "em até 1 hora"). Quem ainda é apontado por algo vivo perde só o vínculo.
-[Collection(ApiCollection.Name)]
-public sealed class DeletedItemsPurgeTests(PostgresFixture postgres)
+public sealed class DeletedItemsPurgeTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

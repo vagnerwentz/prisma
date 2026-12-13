@@ -16,8 +16,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/patrimonio.md, I.9: o "Investido" vem dos ativos (a carteira e o rendimento da renda fixa), com ou sem trilha de caixa; a
 // conta de investimento só entra se acompanha o caixa. O oráculo do "Investido" é a própria Carteira (`GET /portfolio`).
-[Collection(ApiCollection.Name)]
-public sealed class NetWorthApiTests(PostgresFixture postgres)
+public sealed class NetWorthApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

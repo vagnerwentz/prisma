@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Último acesso (docs/admin-email.md, 2): a conta ganha um carimbo por dia civil em São Paulo, no primeiro pedido
 // autenticado do dia. Cobre quem fica dias com a sessão aberta sem entrar de novo, que um carimbo só no login perderia.
-[Collection(ApiCollection.Name)]
-public sealed class LastSeenTests(PostgresFixture postgres)
+public sealed class LastSeenTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // 12:00 em São Paulo (UTC-3), dia 15.
     private readonly FakeClock _clock = new(new DateTime(2026, 10, 15, 15, 0, 0, DateTimeKind.Utc));

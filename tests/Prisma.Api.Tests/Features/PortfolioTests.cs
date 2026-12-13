@@ -12,8 +12,7 @@ using static Prisma.Api.Tests.Market.FakeAssetListSource;
 namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.7e": a carteira em um ano, pelo custo, com os grupos e o que o ano rendeu.
-[Collection(ApiCollection.Name)]
-public sealed class PortfolioTests(PostgresFixture postgres)
+public sealed class PortfolioTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

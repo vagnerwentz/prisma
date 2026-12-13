@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, seção 8, etapa 2: a sincronização do catálogo de ativos contra o Postgres, com a
 // fonte falsa no lugar da brapi. O catálogo é global, então cada teste começa com a tabela vazia.
-[Collection(ApiCollection.Name)]
-public sealed class AssetListSyncTests(PostgresFixture postgres)
+public sealed class AssetListSyncTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private static readonly DateTime Day1 = new(2026, 10, 4, 7, 0, 0, DateTimeKind.Utc);
 

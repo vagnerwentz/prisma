@@ -350,7 +350,9 @@ exemplos, declare a invariante e deixe a biblioteca testar milhares de entradas:
 `SplitInto(n)` somado sempre devolve o valor original.
 
 **Integração por slice** (`Prisma.Api.Tests`) com Postgres real via Testcontainers.
-Cobrem endpoint, EF Core, constraints e query filters de ponta a ponta.
+Cobrem endpoint, EF Core, constraints e query filters de ponta a ponta. **As classes rodam em paralelo**, cada uma com o seu
+banco, copiado de um modelo já migrado (`PostgresFixture`): classe nova usa `IClassFixture<PostgresFixture>`, nunca uma coleção
+comum (poria as classes em fila de novo). Os testes de uma mesma classe rodam em fila e dividem o banco dela.
 
 **Arquitetura** (`Prisma.Architecture.Tests`): o domínio não referencia
 infraestrutura (NetArchTest), e nenhum tipo fora da implementação de
@@ -482,14 +484,13 @@ npm run lint          # oxlint
 docker build -t prisma .                           # imagem de produção (API + React), na raiz
 ```
 
-**Testes durante uma etapa (a suíte completa da API leva ~8 min, porque todos os testes dividem um Postgres e montam o host
-um a um):** rode só o que a etapa toca. Domínio inteiro (~1 s); da API, a classe da etapa e a dos vizinhos, com
+**Testes durante uma etapa (a suíte completa da API leva ~5 min, porque quase todo teste monta o próprio host):** rode só o que a etapa toca. Domínio inteiro (~1 s); da API, a classe da etapa e a dos vizinhos, com
 `dotnet test tests/Prisma.Api.Tests --filter "FullyQualifiedName~NomeDaClasse|FullyQualifiedName~OutraClasse"` (~15 s); do front,
 `npx vitest run <arquivo>`. Mutações provam-se só contra esses testes. A suíte completa roda **uma vez por etapa, em segundo plano,
 no fechamento** (e no CI a cada push). Reduzir as iterações do hash de senha no host de teste foi medido (-22%) e **descartado**:
 deixa instável o teste do bloqueio de 15 minutos.
 
-**CI:** `.github/workflows/ci.yml` roda `dotnet test`; no frontend, lint, Vitest e build; e o backup de ida e
+**CI:** `.github/workflows/ci.yml` roda `dotnet test` (com `--blame-hang-timeout`, que aponta o teste travado); no frontend, lint, Vitest e build; e o backup de ida e
 volta (`ops/backup/test/roundtrip.sh`: schema real das migrations num Postgres 18, backup, restauração e
 comparação), a cada push na `main` e em pull requests. Os três devem ser checks obrigatórios no ruleset da `main` (confira em *Settings* → *Rules*). Comando
 novo de verificação entra lá também.

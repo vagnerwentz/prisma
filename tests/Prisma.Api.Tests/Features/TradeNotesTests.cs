@@ -12,8 +12,7 @@ using static Prisma.Api.Tests.Market.FakeAssetListSource;
 namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.7b1 API": a nota digitada, gravada; a carteira calculada das notas.
-[Collection(ApiCollection.Name)]
-public sealed class TradeNotesTests(PostgresFixture postgres)
+public sealed class TradeNotesTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

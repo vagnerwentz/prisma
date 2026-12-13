@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 // O resgate de renda fixa na API (docs/renda-fixa-resgate.md, R.23), contra o Postgres das migrations reais. Os valores saem do cálculo
 // independente de FixedIncomeRedemptionTests (CDI real de 21/07 a 15/10/2026): CDB a 100 % do CDI, R$ 10.000,00 em 21/07; resgate de
 // R$ 3.000,00 em 15/09 (principal 293.987, rendimento 6.013, IR 1.353, líquido 298.647) e do que sobra em 16/10 (728.559).
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeRedemptionApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeRedemptionApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record DepositDto(Guid Id);
 

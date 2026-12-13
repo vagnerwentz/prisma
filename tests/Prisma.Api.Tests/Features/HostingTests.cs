@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Etapa H.1 (PLAN.md): o que muda quando a API roda em produção, atrás do proxy da hospedagem e
 // servindo o React no mesmo domínio.
-[Collection(ApiCollection.Name)]
-public sealed class HostingTests(PostgresFixture postgres) : IDisposable
+public sealed class HostingTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IDisposable
 {
     private const string IndexHtml = "<!doctype html><title>Prisma</title><div id=\"root\"></div>";
     private const string PrivacyHtml = "<!doctype html><title>Política de privacidade</title>";

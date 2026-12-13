@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/email.md, 5.3 (etapa H.4d): "Trocar senha", com a sessão aberta. Pede a senha atual; esta sessão continua, as
 // outras caem, e vai o aviso de senha trocada.
-[Collection(ApiCollection.Name)]
-public sealed class PasswordChangeTests(PostgresFixture postgres)
+public sealed class PasswordChangeTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Password = PrismaApiFactory.Password;
     private const string NewPassword = "senha-nova-456";

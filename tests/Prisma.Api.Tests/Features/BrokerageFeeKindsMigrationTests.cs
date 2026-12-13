@@ -11,8 +11,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.7b3": as notas lançadas antes da corretagem por tipo ficam com o mesmo rateio. A marcação
 // ligada vira todos os tipos; desligada, só ação. Num banco próprio, migrado até antes, com notas no formato antigo.
-[Collection(ApiCollection.Name)]
-public sealed class BrokerageFeeKindsMigrationTests(PostgresFixture postgres)
+public sealed class BrokerageFeeKindsMigrationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Before = "20261008170453_AddAssetRequests";
 

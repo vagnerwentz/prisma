@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.7c3": "Não encontrou? Avise a gente". O pedido é só o código; se o ativo chegou é
 // calculado pelo catálogo, venha da brapi ou da curadoria; a fila da curadoria agrupa por código.
-[Collection(ApiCollection.Name)]
-public sealed class AssetRequestsTests(PostgresFixture postgres)
+public sealed class AssetRequestsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record ArrivedDto(Guid Id, string Name, string Kind, bool HasLogo, bool IsActive);
 

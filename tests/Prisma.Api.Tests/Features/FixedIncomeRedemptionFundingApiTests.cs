@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 // O resgate que cai numa conta (docs/renda-fixa-resgate.md, 5, R.24), contra o Postgres das migrations reais: o principal volta como
 // transferência (da conta de investimento para a de destino), o rendimento líquido entra como receita, e o imposto não é despesa. Os
 // valores são os do resgate de R$ 3.000,00 em 15/09 de FixedIncomeRedemptionApiTests (principal 293.987, IR 1.353, líquido 298.647).
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeRedemptionFundingApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeRedemptionFundingApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

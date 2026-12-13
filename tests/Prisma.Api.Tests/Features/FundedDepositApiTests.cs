@@ -11,8 +11,7 @@ namespace Prisma.Api.Tests.Features;
 
 // O aporte que sai de uma conta (docs/renda-fixa.md, D3, R.4b): o app cria a transferência junto, o saldo da conta cai, o
 // "Investido" do Resumo sobe e nada vira receita nem despesa. Contra o Postgres das migrations reais.
-[Collection(ApiCollection.Name)]
-public sealed class FundedDepositApiTests(PostgresFixture postgres)
+public sealed class FundedDepositApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

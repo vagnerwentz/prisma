@@ -7,8 +7,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/fase-2.md, 2.15 (etapa 2.26, tarefa 4): a API do débito automático. Conta corrente Itaú. Horários em
 // UTC: 09:00 em São Paulo é 12:00 UTC. Hoje é 20/10/2026 (terça).
-[Collection(ApiCollection.Name)]
-public sealed class AutoDebitApiTests(PostgresFixture postgres)
+public sealed class AutoDebitApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

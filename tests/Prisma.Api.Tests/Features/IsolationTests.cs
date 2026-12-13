@@ -9,8 +9,7 @@ namespace Prisma.Api.Tests.Features;
 // Etapa 1.11 (docs/fase-1.md, seção 3): o dono (A) cadastra um pouco de tudo e o intruso (B) tenta
 // chegar a esses dados por todos os endpoints. Um id de A precisa se comportar, para B, exatamente
 // como um id que não existe: mesma resposta, e 404 quando o id está na rota (403 confirmaria que existe).
-[Collection(ApiCollection.Name)]
-public sealed class IsolationTests(PostgresFixture postgres)
+public sealed class IsolationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

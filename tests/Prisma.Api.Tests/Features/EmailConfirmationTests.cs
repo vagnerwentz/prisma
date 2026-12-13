@@ -20,8 +20,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/email.md, 5.1 (etapa H.4b): cadastro com confirmação de e-mail. O link do e-mail é lido do que o transporte
 // falso recebeu, como a pessoa o leria.
-[Collection(ApiCollection.Name)]
-public sealed partial class EmailConfirmationTests(PostgresFixture postgres)
+public sealed partial class EmailConfirmationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Password = PrismaApiFactory.Password;
     private const string PublicUrl = "https://prisma.teste/";

@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 // resgate de um aporte só (já provada em FixedIncomeRedemptionApiTests): o lote tem de dar, para cada aporte, exatamente o que aquele
 // resgate daria sozinho. Cenário: três aportes de CDB a 100 % do CDI, de R$ 10.000,00 (21/07), R$ 5.000,00 (23/07) e R$ 3.000,00 (10/08),
 // resgatados em 15/09/2026.
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeRedemptionBatchApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeRedemptionBatchApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

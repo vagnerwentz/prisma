@@ -8,8 +8,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Fase 2 (docs/fase-2.md), com o exemplo da seção 2. Hoje é 15/10/2026: o resgate de 20/10 ainda
 // não aconteceu, mas conta, porque o mês inteiro entra no resumo.
-[Collection(ApiCollection.Name)]
-public sealed class DashboardTests(PostgresFixture postgres)
+public sealed class DashboardTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

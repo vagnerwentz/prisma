@@ -8,8 +8,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/fase-2.md, 2.11 (etapa 2.23, tarefa 2): cada usuário recebe uma vez as categorias das versões novas
 // do catálogo, ao pedir a lista, sem perder o que personalizou nem ver voltar o que excluiu.
-[Collection(ApiCollection.Name)]
-public sealed class CategoryCatalogTests(PostgresFixture postgres)
+public sealed class CategoryCatalogTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record MeDto(Guid Id, string Email);
 

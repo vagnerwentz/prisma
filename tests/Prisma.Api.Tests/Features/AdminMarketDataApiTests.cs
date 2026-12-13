@@ -21,8 +21,7 @@ namespace Prisma.Api.Tests.Features;
 
 // A superfície de admin dos dados de mercado (docs/admin-mercado.md, seção 9): quem entra, o que dispara, o que fica gravado.
 // Banco Central falso, Postgres das migrations reais. As tabelas são globais, então cada teste começa com elas vazias.
-[Collection(ApiCollection.Name)]
-public sealed class AdminMarketDataApiTests(PostgresFixture postgres)
+public sealed class AdminMarketDataApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // Segunda-feira, 12h em São Paulo. A última taxa publicável é a de sexta, 16/10.
     private static readonly DateTime Monday = new(2026, 10, 19, 15, 0, 0, DateTimeKind.Utc);

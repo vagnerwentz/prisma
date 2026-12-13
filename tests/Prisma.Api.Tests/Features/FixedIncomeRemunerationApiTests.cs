@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 // CDI+ e pré-fixado na API (docs/renda-fixa.md, 5.5, R.11): a taxa do aporte é uma só (`rateE4`) e o índice diz o que ela é; o
 // nome antigo (`indexPercentE4`) segue valendo no CDI para a tela aberta antes desta versão. Os valores esperados saem de um cálculo
 // independente (Python, Decimal), com as taxas reais do Banco Central de 21/07 a 15/10/2026.
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeRemunerationApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeRemunerationApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record DepositDto(
         Guid Id, DateOnly DepositDate, long AmountCents, string IndexKind, long RateE4, long? IndexPercentE4);

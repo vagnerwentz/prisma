@@ -8,8 +8,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Etapa 2.5 (docs/fase-2.md, 2.5), com o exemplo da regra. Hoje é 15/10/2026; Visa e Master fecham
 // dia 26 e vencem dia 5.
-[Collection(ApiCollection.Name)]
-public sealed class RefundsTests(PostgresFixture postgres)
+public sealed class RefundsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

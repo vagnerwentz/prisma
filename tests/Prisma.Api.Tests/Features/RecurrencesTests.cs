@@ -10,8 +10,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/fase-2.md, 2.14 (etapa 2.25, tarefa 5a): a API das séries. Visa "fecha 26, vence 5"; conta corrente
 // Itaú. Horários em UTC: 09:00 em São Paulo é 12:00 UTC.
-[Collection(ApiCollection.Name)]
-public sealed class RecurrencesTests(PostgresFixture postgres)
+public sealed class RecurrencesTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 
@@ -572,7 +571,7 @@ public sealed class RecurrencesTests(PostgresFixture postgres)
         Scalar<Guid>("SELECT id FROM transactions WHERE recurrence_id = @r AND occurrence_date = @d",
             ("r", recurrence), ("d", DateOnly.Parse(occurrence)));
 
-    // Só o usuário do teste: o banco dos testes é compartilhado, e RunAsync contaria as séries dos outros.
+    // Só o usuário do teste: o banco é dividido entre os testes da classe, e RunAsync contaria as séries dos outros.
     private static async Task<RecurrenceRunSummary> Run(PrismaApiFactory factory, Scenario s)
     {
         var userId = (await s.Client.GetFromJsonAsync<IdDto>("/auth/me"))!.Id;

@@ -7,8 +7,7 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Cartão que fecha dia 5 e vence dia 12 (docs/fase-1.md, 2.1 e 2.2).
-[Collection(ApiCollection.Name)]
-public sealed class CardPurchasesTests(PostgresFixture postgres)
+public sealed class CardPurchasesTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 
