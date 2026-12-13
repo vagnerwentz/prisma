@@ -9,8 +9,7 @@ namespace Prisma.Api.Tests.Features;
 // docs/fase-2.md, 2.13 (etapa 2.24): trocar o cartão de uma compra pelo PATCH da compra à vista
 // (/transactions/{id}) e da parcelada (/installment-purchases/{id}); e o StatementTouch na troca de
 // data (regra 7). Visa "fecha 26, vence 5"; Master "fecha 5, vence 12". Compra em 28/10/2026.
-[Collection(ApiCollection.Name)]
-public sealed class CardChangeTests(PostgresFixture postgres)
+public sealed class CardChangeTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

@@ -18,8 +18,7 @@ using static Prisma.Api.Tests.Market.FakeAssetListSource;
 namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, seção 8, etapa 5a: a carteira (os ativos que a pessoa tem), contra o Postgres.
-[Collection(ApiCollection.Name)]
-public sealed class HoldingsTests(PostgresFixture postgres)
+public sealed class HoldingsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record HoldingDto(Guid Id, Guid AssetId, string Symbol, string Name, string Kind, bool IsActive, DateTime AddedAt);
 

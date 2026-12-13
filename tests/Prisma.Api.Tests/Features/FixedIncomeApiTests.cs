@@ -12,8 +12,7 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Objetivos (as caixas) e aportes em renda fixa, contra o Postgres das migrations reais (docs/renda-fixa.md, 2.2 e 2.3, R.4).
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record GoalDto(Guid Id, string Name, string? Description, long? TargetCents, long? DefaultIndexPercentE4, int DepositCount, long PrincipalCents);
 
@@ -683,7 +682,7 @@ public sealed class FixedIncomeApiTests(PostgresFixture postgres)
 
     // ---- Apoio ----
 
-    // A tabela de taxas é global e as outras classes de teste a deixam com o que precisavam: cada teste daqui começa com ela vazia
+    // A tabela de taxas é global e os outros testes da classe a deixam com o que precisavam: cada teste daqui começa com ela vazia
     // (sem taxa carregada a data do aporte não é conferida) e põe a sua quando a regra é o que se testa.
     private async Task<PrismaApiFactory> FactoryAsync()
     {

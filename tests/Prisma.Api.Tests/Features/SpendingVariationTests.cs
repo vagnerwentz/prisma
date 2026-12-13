@@ -6,8 +6,7 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Etapa 2.10 (docs/fase-2.md, 2.7), com o exemplo da regra: setembro contra agosto de 2026.
-[Collection(ApiCollection.Name)]
-public sealed class SpendingVariationTests(PostgresFixture postgres)
+public sealed class SpendingVariationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

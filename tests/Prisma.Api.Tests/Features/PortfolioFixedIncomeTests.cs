@@ -17,8 +17,7 @@ namespace Prisma.Api.Tests.Features;
 // docs/renda-fixa.md, R.9: a renda fixa dentro da carteira (GET /portfolio): um grupo só, pelo aportado, uma linha por objetivo, o
 // rendimento bruto ao lado e os pesos sobre o total. Os valores esperados saem dos mesmos saldos reais de FixedIncomeBalancesApiTests
 // (taxas do Banco Central de 21/07 a 15/10/2026; cálculo independente).
-[Collection(ApiCollection.Name)]
-public sealed class PortfolioFixedIncomeTests(PostgresFixture postgres)
+public sealed class PortfolioFixedIncomeTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

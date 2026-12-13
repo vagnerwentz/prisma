@@ -11,10 +11,9 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // Contagem de pessoas no admin (docs/admin-email.md, AE.2): só números, por quantos dias sem acesso o dono escolher. O Postgres
-// dos testes é compartilhado e guarda as contas dos outros testes, então os números são conferidos pela diferença antes e
+// da classe é dividido entre os testes dela e guarda as contas dos outros testes, então os números são conferidos pela diferença antes e
 // depois de criar as contas do cenário.
-[Collection(ApiCollection.Name)]
-public sealed class AdminUsersApiTests(PostgresFixture postgres)
+public sealed class AdminUsersApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // Segunda, 19/10/2026, 12:00 em São Paulo.
     private readonly FakeClock _clock = new(new DateTime(2026, 10, 19, 15, 0, 0, DateTimeKind.Utc));

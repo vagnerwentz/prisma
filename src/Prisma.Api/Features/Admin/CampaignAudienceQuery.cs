@@ -24,6 +24,11 @@ public sealed class CampaignAudienceQuery(AppDbContext db, IClock clock)
             _ => throw new ArgumentOutOfRangeException(nameof(template)),
         };
 
+        // Quem pediu para não receber este tipo de e-mail fica de fora (e fora da contagem que o dono confirma).
+        var category = template.Category;
+        if (category.CanOptOut())
+            users = users.Where(u => !db.EmailOptOuts.Any(o => o.UserId == u.Id && o.Category == category));
+
         // Quem já recebeu este modelo: sempre (uma vez por conta) ou dentro do intervalo mínimo entre disparos.
         var kind = template.Kind;
         var sentSince = CampaignCooldown.SentSince(clock.UtcNow, template.MinDaysBetween);

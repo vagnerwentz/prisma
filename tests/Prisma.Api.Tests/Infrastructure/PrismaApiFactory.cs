@@ -45,7 +45,7 @@ public sealed class PrismaApiFactory(
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", connectionString);
-        // O gerador dos lançamentos que se repetem passa por todos os usuários do banco compartilhado: fica
+        // O gerador dos lançamentos que se repetem passa por todos os usuários do banco da classe: fica
         // desligado, e cada teste o chama quando quer. Quem quiser a tarefa ligada passa "true".
         builder.UseSetting("Recurrences:Runner:Enabled", "false");
         // A sincronização do catálogo de ativos chamaria a brapi de verdade: fica desligada, e os testes dela
@@ -58,7 +58,7 @@ public sealed class PrismaApiFactory(
         // A fila de e-mails também: cada teste chama o processador quando quer. Nenhum e-mail sai de verdade: o
         // transporte falso guarda o que seria enviado (FakeEmailTransport, pegue pelo Services).
         builder.UseSetting(OutboxOptions.EnabledKey, "false");
-        // A limpeza do excluído e das contas apagadas passa pelo banco compartilhado inteiro: cada teste a chama quando quer.
+        // A limpeza do excluído e das contas apagadas passa pelo banco da classe inteiro: cada teste a chama quando quer.
         builder.UseSetting(PrivacySetup.ErasureEnabledKey, "false");
         builder.ConfigureTestServices(services =>
         {

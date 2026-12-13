@@ -306,6 +306,33 @@ namespace Prisma.Api.Infrastructure.Migrations
                     b.ToTable("email_campaign_recipients", (string)null);
                 });
 
+            modelBuilder.Entity("Prisma.Api.Infrastructure.Email.EmailOptOut", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("category");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("source");
+
+                    b.HasKey("UserId", "Category")
+                        .HasName("pk_email_opt_outs");
+
+                    b.ToTable("email_opt_outs", (string)null);
+                });
+
             modelBuilder.Entity("Prisma.Api.Infrastructure.Email.OutboxEmail", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1920,6 +1947,16 @@ namespace Prisma.Api.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_email_campaign_recipients_users_user_id");
+                });
+
+            modelBuilder.Entity("Prisma.Api.Infrastructure.Email.EmailOptOut", b =>
+                {
+                    b.HasOne("Prisma.Api.Infrastructure.Auth.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_email_opt_outs_users_user_id");
                 });
 
             modelBuilder.Entity("Prisma.Api.Infrastructure.Email.OutboxEmail", b =>

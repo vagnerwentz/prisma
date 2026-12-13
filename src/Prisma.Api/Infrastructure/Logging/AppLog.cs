@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Prisma.Api.Infrastructure.Email;
 using Prisma.Domain.Accounts;
+using Prisma.Domain.Emails;
 using Prisma.Domain.Statements;
 
 namespace Prisma.Api.Infrastructure.Logging;
@@ -376,6 +377,19 @@ public static partial class AppLog
 
     [LoggerMessage(5012, LogLevel.Warning, "Test email ({Kind}) for {UserId} was not sent: {Reason}")]
     public static partial void EmailTestFailed(this ILogger logger, EmailKind kind, Guid userId, string reason);
+
+    // Descadastro do e-mail de relacionamento (docs/admin-email.md, seção 5): só o id, a categoria e de onde veio; nunca o endereço nem o link.
+    [LoggerMessage(5013, LogLevel.Information, "User {UserId} opted out of {Category} emails via {Source}")]
+    public static partial void EmailOptedOut(this ILogger logger, Guid userId, CampaignCategory category, OptOutSource source);
+
+    [LoggerMessage(5014, LogLevel.Information, "User {UserId} opted back in to {Category} emails")]
+    public static partial void EmailOptedIn(this ILogger logger, Guid userId, CampaignCategory category);
+
+    [LoggerMessage(5015, LogLevel.Warning, "Unsubscribe link rejected: {Reason}")]
+    public static partial void EmailUnsubscribeRejected(this ILogger logger, string reason);
+
+    [LoggerMessage(5016, LogLevel.Information, "Email {OutboxId} ({Kind}) skipped: the person opted out")]
+    public static partial void EmailSkippedOptedOut(this ILogger logger, Guid outboxId, EmailKind kind);
 
     // Apagar a conta e o excluído (etapa A.3). O AccountDeleted guarda o id fora do banco: se o banco se perder, é por
     // ele que se acham as contas a apagar de novo depois de restaurar um backup (docs/operacao.md, 5.6).

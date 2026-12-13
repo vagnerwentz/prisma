@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 // docs/fase-2.md, 2.14 (etapa 2.25, tarefa 3): o gerador dos lançamentos que se repetem contra o
 // Postgres. As séries nascem pelo domínio (a API delas é a tarefa 5). Visa "fecha 26, vence 5".
 // Horários em UTC: meia-noite e meia em São Paulo é 03:30 UTC.
-[Collection(ApiCollection.Name)]
-public sealed class RecurrenceRunnerTests(PostgresFixture postgres)
+public sealed class RecurrenceRunnerTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

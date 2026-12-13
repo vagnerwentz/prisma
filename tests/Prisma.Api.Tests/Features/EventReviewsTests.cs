@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, "I.7c2": a pessoa confere o que cada evento fez com a quantidade dela. O caso do dono: 112
 // BCFF11 → 896 no desdobramento → 716 BTHF11 na liquidação.
-[Collection(ApiCollection.Name)]
-public sealed class EventReviewsTests(PostgresFixture postgres)
+public sealed class EventReviewsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record AssetDto(Guid Id, string Symbol);
 

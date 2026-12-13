@@ -12,7 +12,7 @@ public static class PreviewEmail
 {
     public sealed record Request(string? Template);
 
-    public sealed class Handler(IOptions<AppOptions> app, IClock clock)
+    public sealed class Handler(IOptions<AppOptions> app, IClock clock, UnsubscribeLinks links)
     {
         public Result<EmailPreviewResponse> Execute(Request request)
         {
@@ -20,7 +20,8 @@ public static class PreviewEmail
                 return EmailCampaignCatalog.UnknownTemplate;
 
             var publicUrl = app.Value.PublicUrl;
-            var content = EmailLayout.Render(CampaignEmails.Example(template, publicUrl, clock.UtcNow), publicUrl);
+            // O link do rodapé é um exemplo sem validade: a prévia não descadastra ninguém.
+            var content = EmailLayout.Render(CampaignEmails.Example(template, publicUrl, clock.UtcNow, links.Example()), publicUrl);
             return new EmailPreviewResponse(content.Subject, content.Html, content.Text);
         }
     }

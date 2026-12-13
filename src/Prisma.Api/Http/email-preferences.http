@@ -1,0 +1,28 @@
+# O que a pessoa recebe por e-mail (docs/admin-email.md, seção 5): deixar de receber o "sentimos sua falta" e voltar a receber.
+# O descadastro pelo link NÃO usa sessão (o Gmail faz o POST sem cookie). Pegue o token no e-mail: em desenvolvimento, o .html em
+# src/Prisma.Api/.dev-emails/ tem o link da página (#t=…) e o cabeçalho List-Unsubscribe (?t=…); é o mesmo token.
+
+### Deixar de receber, como o botão da página faz (sem sessão). 200 { optedOut: true }; 400 InvalidLink se o token não for nosso.
+# Repetir é a mesma coisa (200). Um GET nesta rota não descadastra ninguém (405): o POST é de propósito.
+POST {{baseUrl}}/email/unsubscribe?t=COLE_O_TOKEN_AQUI
+
+### Deixar de receber, como o botão "cancelar inscrição" do Gmail faz (RFC 8058): POST com o corpo List-Unsubscribe=One-Click.
+POST {{baseUrl}}/email/unsubscribe?t=COLE_O_TOKEN_AQUI
+Content-Type: application/x-www-form-urlencoded
+
+List-Unsubscribe=One-Click
+
+### As preferências da conta logada (relationship: true = recebe). Precisa de sessão (rode o Login de auth.http antes).
+GET {{baseUrl}}/email/preferences
+
+### Deixar de receber pelo menu da conta
+PUT {{baseUrl}}/email/preferences
+Content-Type: application/json
+
+{ "relationship": false }
+
+### Voltar a receber: só aqui, com a pessoa logada (o link do e-mail só sabe sair)
+PUT {{baseUrl}}/email/preferences
+Content-Type: application/json
+
+{ "relationship": true }

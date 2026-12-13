@@ -1,25 +1,27 @@
 # Disparos de e-mail pelo admin (docs/admin-email.md, 3.3). Mesma exigência do admin-market.http: sessão de um e-mail de `Admin:Emails`.
 # O teste e o disparo dividem um limite por pessoa (`admin-email`, 6 por minuto). Nada aqui devolve quem é uma pessoa: só contagens.
 
-### Os modelos e se cada um pode sair agora (sendable; blockedCode = UnsubscribeRequired para o "sentimos sua falta")
+### Os modelos e se cada um pode sair agora (sendable; blockedCode só aparece se um modelo ficar bloqueado)
 GET {{baseUrl}}/admin/emails/templates
 
 ### Quantas pessoas estão no público de um modelo agora, com o teto por disparo (`days` de 1 a 365; sem `days`, o padrão do modelo)
 GET {{baseUrl}}/admin/emails/audience?template=confirm-reminder&days=3
 
-### Como o e-mail fica, com dados de exemplo (HTML pronto; vale também para modelo bloqueado)
+### Como o e-mail fica, com dados de exemplo (HTML pronto; o link do rodapé do "sentimos sua falta" é um exemplo, sem validade)
 POST {{baseUrl}}/admin/emails/preview
 Content-Type: application/json
 
 { "template": "confirm-reminder" }
 
 ### Teste: o e-mail de exemplo só para o seu endereço, com o assunto marcado "[Teste]". 204; 502 SendFailed se o fornecedor recusar.
+# No "sentimos sua falta", o link do rodapé e o cabeçalho List-Unsubscribe são os seus, de verdade: em desenvolvimento, abra o .html em
+# src/Prisma.Api/.dev-emails/ e passe pelo descadastro (email-preferences.http) e pelo menu da conta, que volta a receber.
 POST {{baseUrl}}/admin/emails/test
 Content-Type: application/json
 
 { "template": "confirm-reminder" }
 
-### Disparo: confirma a contagem que você viu (expectedCount). 200 = o disparo; 400 NoRecipients / TooManyRecipients / UnsubscribeRequired;
+### Disparo: confirma a contagem que você viu (expectedCount). 200 = o disparo; 400 NoRecipients / TooManyRecipients;
 # 409 AudienceChanged (a contagem mudou; veja de novo). Repetir o mesmo clientRequestId devolve o mesmo disparo, sem enfileirar de novo.
 POST {{baseUrl}}/admin/emails/send
 Content-Type: application/json

@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, seção 8, etapa 3: GET /assets?q=, a busca para escolher um ativo. O catálogo é global:
 // cada teste o recria pela sincronização, com a fonte falsa.
-[Collection(ApiCollection.Name)]
-public sealed class SearchAssetsTests(PostgresFixture postgres)
+public sealed class SearchAssetsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record ItemDto(Guid Id, string Symbol, string Name, string Kind, bool IsActive);
 

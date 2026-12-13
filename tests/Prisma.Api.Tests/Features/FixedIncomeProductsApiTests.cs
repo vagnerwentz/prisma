@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 // LCI e LCA na API (docs/renda-fixa.md, 6.5, R.13): o produto vive no aporte, a remuneração é a mesma do CDB e o imposto é outro: IR
 // zero para pessoa física (Lei 11.033/2004, art. 3º, II e IV), IOF zero na LCA e tabela do CDB na LCI (Decreto 6.306/2007, art. 32, § 2º).
 // O saldo bruto sai do mesmo cálculo de FixedIncomeBalancesApiTests (taxas reais do Banco Central de 21/07 a 15/10/2026).
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeProductsApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeProductsApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record DepositDto(Guid Id, string ProductKind, string IndexKind, long RateE4);
 

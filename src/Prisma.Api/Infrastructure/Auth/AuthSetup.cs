@@ -25,6 +25,11 @@ public static class AuthSetup
     // Teste e disparo de e-mail pelo admin (docs/admin-email.md, seção 4): por pessoa, não por IP.
     public const string AdminEmailRateLimitPolicy = "admin-email";
 
+    // O descadastro do e-mail (docs/admin-email.md, seção 5): aberto sem login, por IP, e folgado de propósito. O botão de um clique
+    // do Gmail e do Yahoo chega dos servidores deles, que atendem milhares de pessoas pelo mesmo endereço; o limite das telas de
+    // entrada (5 por minuto) recusaria gente de verdade. O que se arrisca com o token é só deixar aquela pessoa sem o e-mail.
+    public const string EmailUnsubscribeRateLimitPolicy = "email-unsubscribe";
+
     public static readonly TimeSpan SessionCheckInterval = TimeSpan.FromMinutes(5);
 
     public static IServiceCollection AddAuth(this IServiceCollection services, IConfiguration configuration)
@@ -171,6 +176,17 @@ public static class AuthSetup
                     _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = adminEmailLimit,
+                        Window = TimeSpan.FromMinutes(1),
+                        QueueLimit = 0,
+                    }));
+
+            var unsubscribeLimit = configuration.GetValue("RateLimiting:EmailUnsubscribe:PermitLimit", 120);
+            options.AddPolicy(EmailUnsubscribeRateLimitPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    ClientAddress.PartitionKey(context.Connection.RemoteIpAddress),
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = unsubscribeLimit,
                         Window = TimeSpan.FromMinutes(1),
                         QueueLimit = 0,
                     }));

@@ -141,8 +141,7 @@ public sealed class ReferenceRateWorkerTests
 
     // ---- A tarefa ligada na API, contra o Postgres ----
 
-    [Collection(ApiCollection.Name)]
-    public sealed class OnStartup(PostgresFixture postgres)
+        public sealed class OnStartup(PostgresFixture postgres) : IClassFixture<PostgresFixture>
     {
         private static readonly DateTime Monday = new(2026, 10, 19, 15, 0, 0, DateTimeKind.Utc);
 

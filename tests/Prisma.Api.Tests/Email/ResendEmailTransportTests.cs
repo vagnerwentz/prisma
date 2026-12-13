@@ -56,6 +56,49 @@ public sealed class ResendEmailTransportTests
         root.EnumerateObject().Select(p => p.Name).Order().ShouldBe(["from", "html", "reply_to", "subject", "text", "to"]);
     }
 
+    // O /emails do Resend aceita cabeçalhos próprios e não cria o List-Unsubscribe: sem eles, o botão "cancelar inscrição" do Gmail não aparece.
+    [Fact]
+    public async Task Sends_the_custom_headers_as_the_headers_object()
+    {
+        string? body = null;
+        var (transport, _) = Create(request =>
+        {
+            body = request.Content!.ReadAsStringAsync().Result;
+            return StubHttpHandler.Json("""{"id":"abc"}""");
+        });
+        var message = Message with
+        {
+            Headers = new Dictionary<string, string>
+            {
+                ["List-Unsubscribe"] = "<https://prismamoney.com.br/api/email/unsubscribe?t=abc>",
+                ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
+            },
+        };
+
+        (await transport.SendAsync(message, CancellationToken.None)).Status.ShouldBe(EmailSendStatus.Sent);
+
+        using var json = JsonDocument.Parse(body!);
+        var headers = json.RootElement.GetProperty("headers");
+        headers.GetProperty("List-Unsubscribe").GetString().ShouldBe("<https://prismamoney.com.br/api/email/unsubscribe?t=abc>");
+        headers.GetProperty("List-Unsubscribe-Post").GetString().ShouldBe("List-Unsubscribe=One-Click");
+    }
+
+    [Fact]
+    public async Task Sends_no_headers_key_when_there_are_none()
+    {
+        string? body = null;
+        var (transport, _) = Create(request =>
+        {
+            body = request.Content!.ReadAsStringAsync().Result;
+            return StubHttpHandler.Json("""{"id":"abc"}""");
+        });
+
+        await transport.SendAsync(Message, CancellationToken.None);
+
+        using var json = JsonDocument.Parse(body!);
+        json.RootElement.TryGetProperty("headers", out _).ShouldBeFalse();
+    }
+
     [Theory]
     [InlineData(429, "daily_quota_exceeded")]
     [InlineData(429, "rate_limit_exceeded")]

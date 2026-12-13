@@ -12,8 +12,7 @@ namespace Prisma.Api.Tests.Features;
 // "Investido" por conta (docs/renda-fixa.md, D20, R.32): `byAccount` em `GET /fixed-income/balances` traz o rendimento bruto do que
 // sobra dos aportes que entraram numa conta de investimento. O oráculo é o próprio rendimento do aporte, na mesma resposta: a soma por
 // conta nunca pode diferir da soma dos aportes que a alimentam.
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeInvestedByAccountApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeInvestedByAccountApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

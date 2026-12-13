@@ -6,8 +6,7 @@ using Shouldly;
 
 namespace Prisma.Api.Tests.Features;
 
-[Collection(ApiCollection.Name)]
-public sealed class TransactionsTests(PostgresFixture postgres)
+public sealed class TransactionsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record TransactionDto(
         Guid Id, Guid AccountId, string Type, long AmountCents, DateOnly PurchaseDate, DateOnly SettlementDate,

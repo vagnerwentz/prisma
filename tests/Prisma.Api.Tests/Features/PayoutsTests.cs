@@ -12,8 +12,7 @@ using static Prisma.Api.Tests.Market.FakeAssetListSource;
 namespace Prisma.Api.Tests.Features;
 
 // docs/investimentos.md, etapa 5b: o provento é uma receita na conta onde o dinheiro caiu, ligada ao ativo.
-[Collection(ApiCollection.Name)]
-public sealed class PayoutsTests(PostgresFixture postgres)
+public sealed class PayoutsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

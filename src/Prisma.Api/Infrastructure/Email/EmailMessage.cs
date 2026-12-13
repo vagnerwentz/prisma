@@ -7,10 +7,12 @@ public sealed record EmailMessage(
     string To,
     string Subject,
     string Html,
-    string Text);
+    string Text,
+    // Cabeçalhos próprios (List-Unsubscribe nos e-mails de relacionamento). Nulo: nenhum.
+    IReadOnlyDictionary<string, string>? Headers = null);
 
 // O conteúdo de um e-mail, montado na hora do envio pelo IEmailComposer do tipo.
-public sealed record EmailContent(string Subject, string Html, string Text);
+public sealed record EmailContent(string Subject, string Html, string Text, IReadOnlyDictionary<string, string>? Headers = null);
 
 public enum EmailSendStatus
 {

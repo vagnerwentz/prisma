@@ -22,7 +22,8 @@ public sealed class ResendEmailTransport(HttpClient http) : IEmailTransport
 
     public async Task<EmailSendResult> SendAsync(EmailMessage message, CancellationToken ct)
     {
-        var body = new SendRequest(message.From, [message.To], message.Subject, message.Html, message.Text, [message.ReplyTo]);
+        var body = new SendRequest(
+            message.From, [message.To], message.Subject, message.Html, message.Text, [message.ReplyTo], message.Headers);
         try
         {
             using var response = await http.PostAsJsonAsync("emails", body, Json, ct);
@@ -80,7 +81,10 @@ public sealed class ResendEmailTransport(HttpClient http) : IEmailTransport
         string Subject,
         string Html,
         string Text,
-        [property: JsonPropertyName("reply_to")] string[] ReplyTo);
+        [property: JsonPropertyName("reply_to")] string[] ReplyTo,
+        // Cabeçalhos próprios (List-Unsubscribe e List-Unsubscribe-Post nos e-mails de relacionamento): o /emails do Resend os aceita
+        // e não os cria, então quem não os manda não tem o botão "cancelar inscrição" do cliente de e-mail. Nulo = nem a chave vai.
+        IReadOnlyDictionary<string, string>? Headers);
 
     private sealed record SendResponse(string? Id);
 

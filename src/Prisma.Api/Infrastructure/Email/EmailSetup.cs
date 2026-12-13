@@ -33,6 +33,8 @@ public static class EmailSetup
             });
 
         services.AddScoped<EmailQueue>();
+        services.AddScoped<EmailOptOuts>();
+        services.AddSingleton<UnsubscribeLinks>();
         services.AddSingleton<EmailOutboxProcessor>();
 
         // Liga por padrão. Os testes de integração desligam: a fila do banco compartilhado é de todos os testes, e cada

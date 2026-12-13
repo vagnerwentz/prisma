@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/email.md, seção 3 (etapa H.4a): a fila de e-mails no Postgres. O pedido nasce com a gravação de quem pede, a
 // tarefa envia, a falha passageira espera e tenta de novo, a definitiva desiste, e nada sai duas vezes.
-[Collection(ApiCollection.Name)]
-public sealed class EmailOutboxTests(PostgresFixture postgres)
+public sealed class EmailOutboxTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // Monta o conteúdo no lugar dos tipos de verdade (que entram com cada fluxo, a partir da H.4b). Responde pelo
     // ConfirmEmail; o ResetPassword fica sem quem o monte.
@@ -44,7 +43,7 @@ public sealed class EmailOutboxTests(PostgresFixture postgres)
     private readonly TestComposer _composer = new();
     private readonly LogSink _logs = new();
 
-    // Lote grande: a fila é do banco compartilhado, e e-mails de outros testes não podem tomar o lugar dos deste.
+    // Lote grande: a fila é do banco da classe, e e-mails de outros testes dela não podem tomar o lugar dos deste.
     private PrismaApiFactory Factory() => new(postgres.ConnectionString, new Dictionary<string, string>
     {
         ["RateLimiting:Auth:PermitLimit"] = "1000",

@@ -39,4 +39,28 @@ public sealed class FolderEmailTransportTests : IDisposable
         content.ShouldEndWith("<p>Olá</p>");
         (await File.ReadAllTextAsync(Path.ChangeExtension(html, ".txt"))).ShouldBe("Olá");
     }
+
+    // Em desenvolvimento é por aqui que se vê o List-Unsubscribe que o Gmail veria.
+    [Fact]
+    public async Task Shows_the_custom_headers_at_the_top()
+    {
+        var transport = new FolderEmailTransport(
+            Options.Create(new EmailOptions { Transport = EmailTransportKind.Folder, Folder = ".dev-emails" }),
+            new HostingEnvironment { ContentRootPath = _root },
+            new FakeClock(new DateTime(2026, 11, 2, 12, 30, 15, DateTimeKind.Utc)));
+
+        await transport.SendAsync(new EmailMessage(
+            "Prisma Money <nao-responda@prismamoney.com.br>", "contato@prismamoney.com.br", "pessoa@exemplo.com.br",
+            "Sentimos sua falta", "<p>Olá</p>", "Olá",
+            new Dictionary<string, string>
+            {
+                ["List-Unsubscribe"] = "<https://prismamoney.com.br/api/email/unsubscribe?t=abc>",
+                ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
+            }), CancellationToken.None);
+
+        var html = await File.ReadAllTextAsync(Directory.GetFiles(Path.Combine(_root, ".dev-emails"), "*.html").Single());
+        html.ShouldContain("List-Unsubscribe: &lt;https://prismamoney.com.br/api/email/unsubscribe?t=abc&gt;");
+        html.ShouldContain("List-Unsubscribe-Post: List-Unsubscribe=One-Click");
+        html.ShouldEndWith("<p>Olá</p>");
+    }
 }

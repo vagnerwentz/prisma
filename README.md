@@ -96,9 +96,15 @@ reality, so the monthly numbers match your bank account instead of your receipts
   window, how many have not used the app for that long, and how many confirmed their email and never did. Only numbers, never
   who, and every look at the count is logged with who asked. The same area sends **admin emails** to a chosen audience: a
   template and a number of days ("never confirmed the email", "has not opened the app"), a preview with example data, a test sent
-  only to the owner, and a confirmation of the exact head count before anything goes out. Nobody gets the same email twice, and an
-  email that is optional for the person (as opposed to an account email) cannot be sent at all until an unsubscribe link exists. The
-  screen only enables "send" for what the server would accept, and says why when it does not.
+  only to the owner, and a confirmation of the exact head count before anything goes out. Nobody gets the same email twice. The screen
+  only enables "send" for what the server would accept, and says why when it does not.
+- **Opt-out that actually works.** An optional email (the "we miss you" nudge, as opposed to an account email such as a password reset)
+  carries a one-click unsubscribe: a footer link to a page that asks first and records on a `POST`, and the RFC 8058 `List-Unsubscribe`
+  headers that put a native "unsubscribe" button in Gmail and Apple Mail. The token is stateless (encrypted by the framework's Data
+  Protection, no table, no expiry, not single-use, so a client can safely repeat the request). The choice is stored in Postgres, not in
+  the email provider, and is honored three times: in the audience count, when the email is actually sent (people can opt out while their
+  email waits in a staggered queue), and by refusing to send an optional email that lacks the header. Account emails are never affected,
+  and getting back in is an action only the signed-in person can take.
 
 ## Engineering highlights
 
@@ -142,7 +148,9 @@ reality, so the monthly numbers match your bank account instead of your receipts
   documents keep eight decimal places, and only the final amount becomes cents.
 - **Tests that prove themselves.** Rules about money and dates are tested before they are written,
   integration tests run against a real PostgreSQL (Testcontainers, never an in-memory provider), and
-  new rules are checked by breaking them on purpose and watching a test fail.
+  new rules are checked by breaking them on purpose and watching a test fail. Each integration test class gets its own database,
+  cloned from an already migrated template, so classes run in parallel without seeing each other's data, and races are
+  reproduced on demand by running a second request right after a chosen query of the first.
 - **Email that never blocks a request.** Emails go through an outbox table written in the same transaction as their
   reason, and a background worker sends them with growing retry delays for up to 24 hours: the provider being down
   never fails a sign-up. The provider (Resend, over plain HTTP) sits behind an interface, and no link or token is ever
@@ -306,7 +314,7 @@ ops/backup/test/roundtrip.sh /tmp/schema.sql
 ## Project documents
 
 The roadmap (`PLAN.md`), the phase specifications (`docs/`, including `docs/renda-fixa.md` for fixed income: formulas,
-sources and decisions; `docs/admin-mercado.md` for the market-data admin, where the CDI sync can be triggered by hand; `docs/renda-fixa-ipca.md` for the planned inflation-indexed products; `docs/admin-email.md` for the admin area that counts inactive people and sends emails to a chosen audience), the operations runbook (`docs/operacao.md`: database users, backups, restore, logs, the CDI sync)
+sources and decisions; `docs/admin-mercado.md` for the market-data admin, where the CDI sync can be triggered by hand; `docs/renda-fixa-ipca.md` for the planned inflation-indexed products; `docs/admin-email.md` for the admin area that counts inactive people, sends emails to a chosen audience and handles the unsubscribe), the operations runbook (`docs/operacao.md`: database users, backups, restore, logs, the CDI sync)
 and the working agreement (`CLAUDE.md`)
 are working documents written in Portuguese.
 

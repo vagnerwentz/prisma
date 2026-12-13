@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 // A sincronização do CDI contra o Postgres das migrations reais, com o Banco Central falso (docs/renda-fixa.md, 3.2 e 3.3):
 // idempotência, revisão, falha sem efeito, duas execuções ao mesmo tempo, lacuna e defasagem. A tabela é global, então cada
 // teste começa com ela vazia.
-[Collection(ApiCollection.Name)]
-public sealed class ReferenceRateSyncTests(PostgresFixture postgres)
+public sealed class ReferenceRateSyncTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     // Segunda-feira, 12h em São Paulo. A última taxa publicável é a de sexta, 16/10 (o CDI de um dia sai à noite).
     private static readonly DateTime Monday = new(2026, 10, 19, 15, 0, 0, DateTimeKind.Utc);

@@ -14,8 +14,7 @@ namespace Prisma.Api.Tests.Features;
 // O resgate de renda fixa na API (docs/renda-fixa-resgate.md, R.23), contra o Postgres das migrations reais. Os valores saem do cálculo
 // independente de FixedIncomeRedemptionTests (CDI real de 21/07 a 15/10/2026): CDB a 100 % do CDI, R$ 10.000,00 em 21/07; resgate de
 // R$ 3.000,00 em 15/09 (principal 293.987, rendimento 6.013, IR 1.353, líquido 298.647) e do que sobra em 16/10 (728.559).
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeRedemptionApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeRedemptionApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record DepositDto(Guid Id);
 
@@ -58,8 +57,9 @@ public sealed class FixedIncomeRedemptionApiTests(PostgresFixture postgres)
 
     private FakeClock clock = new(Monday);
 
-    private PrismaApiFactory Factory() => new(
-        postgres.ConnectionString, new Dictionary<string, string> { ["Rates:Sync:Enabled"] = "false" }, clock = new FakeClock(Monday));
+    private PrismaApiFactory Factory(RunAfterQuery? between = null) => new(
+        postgres.ConnectionString, new Dictionary<string, string> { ["Rates:Sync:Enabled"] = "false" }, clock = new FakeClock(Monday),
+        services: between is null ? null : between.Register);
 
     private static async Task SeedRates(PrismaApiFactory factory)
     {
@@ -210,6 +210,31 @@ public sealed class FixedIncomeRedemptionApiTests(PostgresFixture postgres)
         responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBe(1);
         responses.Single(r => r.StatusCode != HttpStatusCode.OK).StatusCode.ShouldBeOneOf(HttpStatusCode.Conflict, HttpStatusCode.BadRequest);
         (await List(client, deposit)).Single().GrossCents.ShouldBe(700_000);
+    }
+
+    // O toque duplo no pior momento: o segundo pedido já conferiu que não havia nada gravado, e o primeiro grava antes de ele ler o que
+    // sobrou. Sem conferir de novo, ele responderia erro (400 sem saldo, ou 409 numa parte) para algo que deu certo.
+    [Theory]
+    [InlineData(700_000)]
+    [InlineData(100_000)]
+    public async Task A_repeated_request_overtaken_by_the_first_one_returns_what_was_created(long gross)
+    {
+        var between = new RunAfterQuery("client_request_id = ");
+        await using var factory = Factory(between);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        await SeedRates(factory);
+        var deposit = await CreateDeposit(client);
+        var request = Guid.NewGuid();
+        HttpResponseMessage? first = null;
+        between.Arm(async () => first = await Redeem(client, deposit, FirstDay, gross, requestId: request));
+
+        var repeated = await Redeem(client, deposit, FirstDay, gross, requestId: request);
+
+        between.Ran.ShouldBeTrue();
+        first!.StatusCode.ShouldBe(HttpStatusCode.OK);
+        repeated.StatusCode.ShouldBe(HttpStatusCode.OK, await repeated.Content.ReadAsStringAsync());
+        (await repeated.Content.ReadFromJsonAsync<RedemptionDto>())!.Id
+            .ShouldBe((await List(client, deposit)).ShouldHaveSingleItem().Id);
     }
 
     [Fact]

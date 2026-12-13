@@ -11,15 +11,15 @@ using Prisma.Api.Infrastructure.Auth;
 using Prisma.Api.Infrastructure.Email;
 using Prisma.Api.Tests.Email;
 using Prisma.Api.Tests.Infrastructure;
+using Prisma.Domain.Emails;
 using Shouldly;
 
 namespace Prisma.Api.Tests.Features;
 
 // Disparos de e-mail pelo admin (docs/admin-email.md, seção 4; AE.4): um modelo e um público, com prévia, teste, confirmação da
-// contagem, ninguém duas vezes e o teto por disparo. Cada teste roda num banco próprio: o compartilhado guarda contas não
+// contagem, ninguém duas vezes e o teto por disparo. Cada teste roda num banco próprio: o da classe guardaria contas não
 // confirmadas de outros testes, e o público (e o teto) viraria imprevisível.
-[Collection(ApiCollection.Name)]
-public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsyncLifetime
+public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>, IAsyncLifetime
 {
     // Segunda, 19/10/2026, 12:00 em São Paulo.
     private static readonly DateTime Start = new(2026, 10, 19, 15, 0, 0, DateTimeKind.Utc);
@@ -41,6 +41,8 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
     private sealed record CampaignDto(Guid Id, string Template, int Days, int Recipients, DateTime CreatedAt);
 
     private sealed record MeDto(Guid Id);
+
+    private sealed record PreferencesDto(bool Relationship);
 
     public async Task InitializeAsync()
     {
@@ -108,6 +110,20 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
         return (user.Id, email);
     }
 
+    // Quem pediu para não receber o e-mail de relacionamento (o que o link, o clique e o menu da conta gravam).
+    private static async Task OptOut(PrismaApiFactory factory, Guid userId)
+    {
+        using var scope = factory.Services.CreateScope();
+        var recorded = await scope.ServiceProvider.GetRequiredService<EmailOptOuts>()
+            .OptOutAsync(userId, CampaignCategory.Relationship, OptOutSource.Link, CancellationToken.None);
+        recorded.ShouldBeTrue();
+    }
+
+    private static FormUrlEncodedContent OneClickBody() => new([new("List-Unsubscribe", "One-Click")]);
+
+    // O endereço do cabeçalho List-Unsubscribe, sem os <>.
+    private static string OneClickUrl(EmailMessage mail) => mail.Headers!["List-Unsubscribe"].Trim('<', '>');
+
     private static async Task<AudienceDto> Audience(HttpClient admin, string template, int days)
     {
         var response = await admin.GetAsync($"/admin/emails/audience?template={template}&days={days}");
@@ -166,7 +182,7 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
     // ---- modelos ----
 
     [Fact]
-    public async Task The_templates_say_which_can_go_and_why_the_others_cannot()
+    public async Task The_templates_say_their_category_and_both_can_go_now_that_the_unsubscribe_exists()
     {
         await using var factory = Factory();
         var admin = await SignIn(factory, _adminEmail);
@@ -182,8 +198,8 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
 
         var missYou = templates.Single(t => t.Code == "miss-you");
         missYou.Category.ShouldBe("Relationship");
-        missYou.Sendable.ShouldBeFalse();
-        missYou.BlockedCode.ShouldBe("UnsubscribeRequired");
+        missYou.Sendable.ShouldBeTrue();
+        missYou.BlockedCode.ShouldBeNull();
         missYou.DefaultDays.ShouldBe(30);
     }
 
@@ -272,7 +288,7 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
 
     [Theory]
     [InlineData("confirm-reminder")]
-    [InlineData("miss-you")] // o teste vai só ao dono: pode, mesmo com o modelo bloqueado para o público
+    [InlineData("miss-you")]
     public async Task The_test_goes_only_to_the_owner_with_a_marked_subject(string template)
     {
         await using var factory = Factory();
@@ -429,19 +445,52 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
     }
 
     [Fact]
-    public async Task A_relationship_email_cannot_be_sent_while_there_is_no_unsubscribe_even_with_an_audience()
+    public async Task A_relationship_email_goes_to_the_audience_and_leaves_out_who_asked_not_to_receive_it()
+    {
+        await using var factory = Factory();
+        var admin = await SignIn(factory, _adminEmail);
+        var stays = await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
+        var left = await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
+        await OptOut(factory, left.Id);
+
+        var audience = await Audience(admin, "miss-you", 30);
+        audience.Count.ShouldBe(1); // a contagem que o dono confirma já não conta quem saiu
+
+        var response = await Send(admin, "miss-you", 30, audience.Count);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await Outbox(factory, EmailKind.MissYou)).Select(e => e.UserId).ShouldBe([stays.Id]);
+    }
+
+    // O dono viu 2 e a contagem caiu para 1 porque alguém saiu: o envio recusa, em vez de mandar a mais.
+    [Fact]
+    public async Task Someone_who_left_after_the_owner_saw_the_count_makes_the_send_ask_again()
     {
         await using var factory = Factory();
         var admin = await SignIn(factory, _adminEmail);
         await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
-        var audience = await Audience(admin, "miss-you", 30);
-        audience.Count.ShouldBe(1);
+        var left = await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
+        var seen = await Audience(admin, "miss-you", 30);
+        seen.Count.ShouldBe(2);
 
-        var response = await Send(admin, "miss-you", 30, audience.Count);
+        await OptOut(factory, left.Id);
+        var response = await Send(admin, "miss-you", 30, seen.Count);
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (await ErrorCode(response)).ShouldBe("UnsubscribeRequired");
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ErrorCode(response)).ShouldBe("AudienceChanged");
         (await Outbox(factory, EmailKind.MissYou)).ShouldBeEmpty();
+    }
+
+    // Quem recusou só do e-mail de relacionamento continua no público do lembrete de confirmação (de conta).
+    [Fact]
+    public async Task Having_left_the_relationship_emails_does_not_leave_the_account_reminder()
+    {
+        await using var factory = Factory();
+        var admin = await SignIn(factory, _adminEmail);
+        var (id, _) = await Seed(factory, confirmed: false, createdDaysAgo: 10);
+        await OptOut(factory, id);
+
+        (await Audience(admin, "confirm-reminder", 3)).Count.ShouldBe(1);
     }
 
     [Fact]
@@ -522,10 +571,10 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
             await hold.ExecuteNonQueryAsync();
         }
 
-        // O "sentimos sua falta" é recusado (sem descadastro), mas só depois de passar pelo lock do próprio modelo: responde na hora.
+        // O lock é de cada modelo: o "sentimos sua falta" responde na hora, mesmo com o do lembrete preso.
         var response = await Send(admin, "miss-you", 30, 1).WaitAsync(TimeSpan.FromSeconds(10));
 
-        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
         await transaction.RollbackAsync();
     }
 
@@ -549,7 +598,7 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
         id.ShouldNotBe(Guid.Empty);
     }
 
-    // O "sentimos sua falta" ainda não sai pelo disparo, mas o montador existe e a prévia o mostra: aqui, ele sozinho.
+    // O montador do "sentimos sua falta" sozinho, direto na fila.
     [Fact]
     public async Task The_miss_you_email_is_composed_with_the_sign_in_link_and_skipped_for_someone_who_came_back()
     {
@@ -573,6 +622,99 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
         mail.Subject.ShouldStartWith("Sentimos sua falta");
         mail.Html.ShouldContain("/entrar");
         Transport(factory).To(back.Email).ShouldBeEmpty();
+    }
+
+    // ---- o descadastro (docs/admin-email.md, seção 5) ----
+
+    // A fila é escalonada: o e-mail pode esperar minutos. Quem saiu nesse meio-tempo não recebe, e nada disso conta como falha.
+    [Fact]
+    public async Task Someone_who_left_after_the_send_was_queued_gets_nothing()
+    {
+        await using var factory = Factory();
+        var admin = await SignIn(factory, _adminEmail);
+        var stays = await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
+        var left = await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
+        (await Send(admin, "miss-you", 30, 2)).EnsureSuccessStatusCode();
+
+        // Sai pelo link do e-mail, como a pessoa faria.
+        var token = factory.Services.GetRequiredService<UnsubscribeLinks>().CreateToken(left.Id, CampaignCategory.Relationship);
+        (await factory.CreateRawClient().PostAsync($"/api/email/unsubscribe?t={Uri.EscapeDataString(token)}", null)).EnsureSuccessStatusCode();
+        _clock.UtcNow = Start.AddMinutes(10);
+        var summary = await RunQueue(factory);
+
+        Transport(factory).To(left.Email).ShouldBeEmpty();
+        Transport(factory).To(stays.Email).ShouldHaveSingleItem();
+        summary.Failed.ShouldBe(0);
+        (await Outbox(factory, EmailKind.MissYou)).Single(e => e.UserId == left.Id).Status.ShouldBe(EmailStatus.Skipped);
+        var skipped = await _logs.WaitFor(l => l.EventId.Name == "EmailSkippedOptedOut");
+        skipped["Kind"].ShouldBe(EmailKind.MissYou);
+    }
+
+    // O e-mail de verdade, do disparo à fila: o rodapé com o motivo e o link, os dois cabeçalhos do Gmail, e o clique que descadastra de fato.
+    [Fact]
+    public async Task The_miss_you_email_carries_the_footer_and_the_one_click_headers_and_the_click_takes_the_person_out()
+    {
+        await using var factory = Factory();
+        var admin = await SignIn(factory, _adminEmail);
+        var (_, email) = await Seed(factory, confirmed: true, createdDaysAgo: 90, seenDaysAgo: 60);
+        (await Send(admin, "miss-you", 30, 1)).EnsureSuccessStatusCode();
+        _clock.UtcNow = Start.AddMinutes(10);
+        await RunQueue(factory);
+
+        var mail = Transport(factory).To(email).Single();
+
+        mail.Html.ShouldContain("Você recebe este e-mail porque tem uma conta no Prisma Money.");
+        mail.Html.ShouldContain("Deixar de receber este tipo de e-mail");
+        mail.Html.ShouldContain("/descadastrar#t=");
+        mail.Text.ShouldContain("/descadastrar#t=");
+        mail.Headers!["List-Unsubscribe-Post"].ShouldBe("List-Unsubscribe=One-Click");
+        OneClickUrl(mail).ShouldContain("/api/email/unsubscribe?t=");
+        mail.Html.ShouldNotContain(OneClickUrl(mail)); // o endereço do clique é do cabeçalho; o corpo leva a página com confirmação
+
+        (await factory.CreateRawClient().PostAsync(OneClickUrl(mail), OneClickBody())).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await Audience(admin, "miss-you", 30)).Count.ShouldBe(0);
+    }
+
+    // A confirmação de e-mail é parte do serviço: o Gmail não pode oferecer "cancelar inscrição" nela.
+    [Fact]
+    public async Task The_account_reminder_never_carries_an_unsubscribe()
+    {
+        await using var factory = Factory();
+        var admin = await SignIn(factory, _adminEmail);
+        var (_, email) = await Seed(factory, confirmed: false, createdDaysAgo: 10);
+        (await Send(admin, "confirm-reminder", 3, 1)).EnsureSuccessStatusCode();
+        _clock.UtcNow = Start.AddMinutes(10);
+        await RunQueue(factory);
+
+        var mail = Transport(factory).To(email).Single();
+
+        mail.Headers.ShouldBeNull();
+        mail.Html.ShouldNotContain("Deixar de receber");
+        mail.Text.ShouldNotContain("descadastrar");
+    }
+
+    // A prévia mostra a forma do link, sem validade; o teste ao dono leva o link dele, de verdade, para passar pelo fluxo todo.
+    [Fact]
+    public async Task The_preview_link_opens_nothing_and_the_owners_test_link_really_works_for_the_owner()
+    {
+        await using var factory = Factory();
+        var admin = await SignIn(factory, _adminEmail);
+
+        var preview = (await (await admin.PostAsJsonAsync("/admin/emails/preview", new { template = "miss-you" }))
+            .Content.ReadFromJsonAsync<PreviewDto>())!;
+        preview.Html.ShouldContain("/descadastrar#t=exemplo");
+        (await factory.CreateRawClient().PostAsync("/api/email/unsubscribe?t=exemplo", null)).StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
+        var before = Transport(factory).Messages.Count;
+        (await admin.PostAsJsonAsync("/admin/emails/test", new { template = "miss-you" })).EnsureSuccessStatusCode();
+        var test = Transport(factory).Messages.Skip(before).Single();
+        test.Headers.ShouldNotBeNull();
+        (await factory.CreateRawClient().PostAsync(OneClickUrl(test), OneClickBody())).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        (await admin.GetFromJsonAsync<PreferencesDto>("/email/preferences"))!.Relationship.ShouldBeFalse();
+        (await admin.PutAsJsonAsync("/email/preferences", new { relationship = true })).EnsureSuccessStatusCode(); // e volta, pelo menu
+        (await admin.GetFromJsonAsync<PreferencesDto>("/email/preferences"))!.Relationship.ShouldBeTrue();
     }
 
     // ---- histórico, log e limite ----
@@ -621,7 +763,7 @@ public sealed class AdminEmailCampaignsApiTests(PostgresFixture postgres) : IAsy
         var refused = await _logs.WaitFor(l => l.EventId.Name == "EmailCampaignRefused");
         refused.Level.ShouldBe(LogLevel.Warning);
         refused["UserId"].ShouldBe(adminId);
-        refused["Code"].ShouldBe("UnsubscribeRequired");
+        refused["Code"].ShouldBe("NoRecipients");
 
         var test = await _logs.WaitFor(l => l.EventId.Name == "EmailTestSent");
         test["UserId"].ShouldBe(adminId);

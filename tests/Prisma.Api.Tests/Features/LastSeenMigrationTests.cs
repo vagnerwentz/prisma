@@ -11,8 +11,7 @@ namespace Prisma.Api.Tests.Features;
 
 // docs/admin-email.md, 2: ao criar a coluna do último acesso, quem já confirmou o e-mail (e pôde usar o app) fica com o
 // instante da migration, para não parecer sumido; quem nunca confirmou fica vazio. Num banco próprio, migrado até antes.
-[Collection(ApiCollection.Name)]
-public sealed class LastSeenMigrationTests(PostgresFixture postgres)
+public sealed class LastSeenMigrationTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Before = "20261028020049_AddAccountTracksCash";
 

@@ -6,8 +6,7 @@ using Shouldly;
 
 namespace Prisma.Api.Tests.Features;
 
-[Collection(ApiCollection.Name)]
-public sealed class CategoriesTests(PostgresFixture postgres)
+public sealed class CategoriesTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record CategoryDto(Guid Id, string Name, string Type, Guid? ParentCategoryId, string? Icon, string? Color);
 

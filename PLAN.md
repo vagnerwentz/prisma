@@ -874,7 +874,7 @@ sem aceite. Depois da revisão assistida (GPT) dos rascunhos: o que a pessoa exc
   advogado no fim de cada um. *Feito o rascunho (2026-10-14):* `.lgpd/policies/privacy-policy-v1-draft.md` e
   `terms-of-use-v1-draft.md`, revisão 2 com os apontamentos da revisão assistida (cada documento traz o histórico).
   Pendência crítica: a transferência internacional (art. 33). Revisão 3 com a A.3; a v1 pública sai dela na A.4.
-- [ ] **A.2 Revisão jurídica** (dono, com advogado). Respostas às perguntas abertas (no fim de cada rascunho, em
+- [ ] **A.2 Revisão jurídica** (dono, com advogado). **Dispensada pelo dono em 2026-11-04** (não há equipe jurídica; as skills `lgpd-*` e as avaliações em `.lgpd/` são o que há): fica aberta só como lembrete, e as mudanças da política seguem a regra abaixo. Respostas às perguntas abertas (no fim de cada rascunho, em
   `.lgpd/`). *Decisão do dono (2026-10-14):* a v1 vai ao ar antes da revisão, sem as notas internas; o que o advogado
   pedir entra como v1.0.x (redação) ou v1.1 (muda direitos ou o tratamento, e pede novo aceite).
   *Revisão com a skill `lgpd` (Sushegaad, 2026-10-14), que não substitui advogado:* o dono não tem advogado por agora
@@ -1227,6 +1227,10 @@ em `market_sync_runs`, execução síncrona, horário automático mantido): M1 e
 - [x] **R.29 Lote: API** — prévia e gravação em lote, tudo ou nada, contas, duplicidade, desfazer lote; `.http` e `gen:api`. Feita em 2026-10-21: `RedemptionBatches` (prévia, gravação e `undo`), `Redemptions.Handler.Fund` virou `internal static` para os dois usarem a mesma regra de contas, eventos `RedemptionBatchAdded` (4319) e `RedemptionBatchUndone` (4320), `fixed-income.http` e `api-types.ts` regenerados (só acrescenta). 22 testes de integração (`FixedIncomeRedemptionBatchApiTests`), cada pedaço conferido contra a prévia do resgate de um aporte só; 6 mutações provadas (a do `Touch` do aporte sobreviveu e virou o teste de dois lotes ao mesmo tempo). `dotnet test` verde (Domínio 1147, Arquitetura 17, API 1047). **Sem migration** (só usa `fixed_income_redemptions`).
 - [x] **R.30 Lote: tela** — modo "Selecionar", painel do lote, prévia com ajuste. Feita em 2026-10-21: modo "Selecionar" na lista de aportes do objetivo (linha vira caixa de seleção, "Selecionar todos"/"Limpar", "Resgatar N aportes"), `BatchRedemptionSheet` (data, valor com "Resgatar tudo" como modo, aportes do mais antigo ao mais novo com caixa para desmarcar e o valor de cada um, totais da API, líquido do extrato, uma conta), `redemptionBatch.ts` (12 testes), consultas novas e "Desfazer" do lote no aviso. Vitest 575, tipos, lint e build limpos. Conferida por mim no Chrome com toque real e API paralela (390 claro, 320 escuro, 1280 claro; sem rolagem lateral; registrar, parcial, desmarcar e desfazer). **Falta a conferência do dono**, em especial no celular.
 - [x] **R.31 Lote: documentos** — varredura de tudo o que fala de resgate: `CLAUDE.md` (glossário com a linha do lote, árvore de `docs/`, a tela), `PLAN.md`, `README.md`, `docs/renda-fixa-resgate.md` (estado e seção 16), `docs/renda-fixa.md` (estado, D18 corrigida, nova D19, itens 19 e 20, seção 13: o resgate de um aporte já está na `main` pelo PR #23, e as contagens de testes), `docs/renda-fixa-ipca.md` (o "Depois" já não lista resgates) e a memória. Conferidos e **sem mudança**: `docs/operacao.md` e `docs/investimentos.md` (nenhuma tabela nova: exclusão de conta, limpeza do excluído e `export-user.sql` já cobrem `fixed_income_redemptions`) e a política e os termos (mesmos dados do resgate de um aporte; versão 1.0 mantida). Feita em 2026-10-21.
+
+**Ajustes de 2026-12-13 (fora das etapas):** o toque duplo num resgate do valor inteiro (simples ou em lote) podia responder 400 para um resgate que deu certo
+(`docs/renda-fixa-resgate.md`, seção 11); e a integração passou a rodar as classes em paralelo, um banco por classe (`PostgresFixture`), porque o CI estourou os
+15 minutos: a suíte caiu de ~11 para ~4,5 min na máquina do dono. O CI ficou com 25 min de limite e `--blame-hang-timeout`.
 **Disponível × Investido nas contas (R.32 a R.34, feitas em 2026-10-21; D20 em `docs/renda-fixa.md`; a regra de "Investido" foi substituída pela I.9 em 2026-10-28, D21: o que segue é o histórico).** Achado do dono: aportou R$ 10 mil da conta (Itaú → Íon) e não tem a visão do que sobrou, porque o "Em contas" soma dinheiro livre e investido e a Íon parece caixa. O saldo da conta não muda; muda a leitura. Decisões do dono: somar o rendimento ao "Investido" (o bruto, como a Carteira).
 
 - [x] **R.32 Investido: API** — `GET /fixed-income/balances` ganha `byAccount` (rendimento bruto do que sobra, por conta de investimento, só de aporte financiado por conta com as pontas vivas); só acrescenta; teste de integração (aporte financiado, aporte só acompanhado, ponta excluída, resgate parcial, isolamento por usuário); `.http` e `gen:api`. Feita em 2026-10-21: `AccountYield`/`byAccount` em `GetBalances` (campo novo, só acrescenta), `Fundings.LiveFundings` extraído de `Respond` (mesma regra de "pontas vivas"); `FixedIncomeInvestedByAccountApiTests` (7: aporte financiado, só acompanhado, soma por conta, resgate parcial, aporte excluído, transferência excluída à parte, isolamento; oráculo = rendimento do próprio aporte; mutações da contagem e do filtro de pontas vivas pegas, e a segunda só depois de um teste novo); `.http` e `api-types.ts` (+9 linhas). Suíte: Domínio 1147, Arquitetura 17, API 1054 (7 ignorados).
@@ -1238,9 +1242,8 @@ em `market_sync_runs`, execução síncrona, horário automático mantido): M1 e
 ## Admin: pessoas inativas e e-mail em massa (`docs/admin-email.md`)
 
 Pedido do dono (2026-10-29): achar quem não entra há algum tempo e mandar um e-mail, vendo antes a prévia. O desenho
-inteiro, as decisões da conversa e o que segue em aberto estão em `docs/admin-email.md`; **só a AE.1 está aprovada**.
-O restante (contagens no admin, descadastro, segmentos, campanha com prévia, disparo) vira etapa quando o dono decidir
-a base legal e a redação da política.
+inteiro, as decisões da conversa e o que segue em aberto estão em `docs/admin-email.md`. **A AE.1 a AE.7 estão feitas**
+(a AE.6 e a AE.7, o descadastro e a liberação do "sentimos sua falta", depois de o dono decidir a base legal, em 2026-11-04).
 
 - [x] **AE.1 Último acesso** — `users.last_seen_at` carimbado no primeiro pedido autenticado de cada dia civil em São
   Paulo (não só no login: o cookie é persistente), por um UPDATE condicional atrás de uma memória do dia
@@ -1284,7 +1287,7 @@ a base legal e a redação da política.
 - [x] **AE.4 Disparos de e-mail pelo admin (mecanismo, backend)** — pedido do dono (2026-10-31): várias formas de disparo, não só a
   confirmação. Um disparo = **um modelo + um público**: `confirm-reminder` (`ConfirmEmailReminder`, categoria **conta**: não confirmou
   há N dias, um lembrete por conta, para sempre) e `miss-you` (`MissYou`, categoria **relacionamento**: confirmou e está sem acesso há
-  N dias, intervalo de 30 dias), que já existe mas **não sai para ninguém** até o descadastro. API `/admin/emails`: `templates`,
+  N dias, intervalo de 30 dias), que existia mas **não saía para ninguém** até o descadastro (liberado na AE.7). API `/admin/emails`: `templates`,
   `audience` (só a contagem e o teto), `preview` (dados de exemplo), `test` (só para o endereço do próprio admin, `[Teste]`), `send`
   e `campaigns` (histórico). Travas (`CampaignGuard`, domínio): categoria, alguém no público, teto por disparo (50), a contagem que
   o dono viu (`expectedCount`, senão 409); ninguém duas vezes (`email_campaign_recipients`); `clientRequestId` idempotente; lock do
@@ -1320,10 +1323,22 @@ a base legal e a redação da política.
   histórico com a hora de São Paulo; modelo bloqueado com o botão desabilitado e o motivo. Tipos, lint e build limpos; Vitest 632.
   **Falta a conferência do dono**, no celular. No desenvolvimento o logo do cabeçalho do e-mail aparece quebrado na prévia porque vem de
   `App:PublicUrl` (o Vite na 5173, que não estava de pé); na produção é o domínio.
-- [ ] **AE.6 Descadastro — EM ESPERA por decisão do dono (2026-10-31), não implementar sem ele pedir** — preferência por pessoa no Prisma, link assinado sem login, `List-Unsubscribe` e `List-Unsubscribe-Post`;
-  depende da base legal do e-mail de relacionamento (legítimo interesse ou consentimento) e de revisar a política.
-- [ ] **AE.7 Liberar o "sentimos sua falta" — EM ESPERA (depende da AE.6)** — `UnsubscribeAvailable` verdadeiro, rodapé de descadastro no texto, e o teste de que o
-  e-mail de relacionamento sai só com ele.
+- [x] **AE.6 Descadastro** — decisão do dono em 2026-11-04: base legal = **legítimo interesse** (o e-mail vai a todas as contas confirmadas do público, sem aceite novo; o descadastro é o direito
+  de oposição, LGPD art. 18, § 2º). Preferência por pessoa **no Prisma** (não nos Audiences/Topics do Resend: copiariam os e-mails para fora, deixariam a preferência fora do "apagar conta" e
+  da cópia dos dados e criariam duas fontes da verdade): tabela `email_opt_outs` (`user_id`, `category`, `source`, `created_at`; só as recusas; cascata; global em `GlobalTables`; migration `AddEmailOptOuts`),
+  serviço `EmailOptOuts` (recusar idempotente por `INSERT … SELECT … FROM users … ON CONFLICT DO NOTHING`, que não depende de a conta existir). Token **sem estado** (`UnsubscribeLinks`): `<pessoa>|<categoria>`
+  cifrado pelo Data Protection com propósito versionado, sem prazo, sem uso único, sem `SecurityStamp`; um token de conta, de outra chave ou mexido é recusado. `POST /email/unsubscribe?t=…`
+  (anônimo, sem GET, limite próprio `email-unsubscribe` de 120/min por IP, `{ optedOut: true }` ou `400 InvalidLink`; o corpo `List-Unsubscribe=One-Click` marca a origem `OneClick`, RFC 8058) e
+  `GET`/`PUT /email/preferences` (menu da conta; voltar a receber só aqui, logado). Telas: `/descadastrar#t=…` (pergunta e grava num POST, com ou sem sessão) e `/preferencias-de-email`
+  ("E-mails" no menu da conta). Eventos `EmailOptedOut` (5013), `EmailOptedIn` (5014), `EmailUnsubscribeRejected` (5015), `EmailSkippedOptedOut` (5016). Cópia dos dados do titular com `recusasDeEmail`.
+- [x] **AE.7 Liberar o "sentimos sua falta"** — `UnsubscribeAvailable` verdadeiro; o e-mail leva o rodapé ("Você recebe este e-mail porque tem uma conta no Prisma Money." e o link, sem "aceitou") e os cabeçalhos
+  `List-Unsubscribe` + `List-Unsubscribe-Post` (`EmailTemplate.Unsubscribe`, `EmailLayout`; `EmailContent`/`EmailMessage` ganharam `Headers`; o `ResendEmailTransport` manda o objeto `headers` e o
+  `FolderEmailTransport` os mostra). A recusa é respeitada em três camadas: o público e a contagem (`CampaignAudienceQuery`), a fila **na hora de enviar** (`Skipped`, para quem recusa depois de enfileirado) e
+  o próprio e-mail (`EmailKinds.LacksUnsubscribe`: relacionamento sem o cabeçalho não sai, `missing_unsubscribe`). A categoria de cada tipo é de `EmailKinds.CategoryOf` e a regra de quem recusa, de
+  `CampaignCategory.CanOptOut()`; e-mail de conta nunca leva descadastro. Política de privacidade **v1.1** (3.1, 3.3, 5, 7 e histórico; nova finalidade, então sobe a versão e a tela de aceite é o aviso que a seção 11 promete; **o primeiro envio vem depois do deploy**), `.lgpd/legitimate-interest.md`
+  (seção 3) e `.lgpd/ropa.md` (operação 8). Provado com testes e **14 mutações** (`docs/admin-email.md`, 5.10); verificado de ponta a ponta numa API paralela com o Chrome (e-mail real na pasta, clique na página,
+  `curl` de um clique, caixa do menu, 390 e 1280 px, claro e escuro). **A conferir pelo dono:** o roteiro de `docs/admin-email.md`, 5.9, na máquina dele; e, na produção, o teste a um Gmail (`dkim=pass`, os dois
+  cabeçalhos e o botão "cancelar inscrição"; `docs/operacao.md`, 4.7) antes do primeiro envio. Sem decisão pendente.
 
 ---
 

@@ -12,8 +12,7 @@ namespace Prisma.Api.Tests.Features;
 
 // O saldo bruto e a evolução dos aportes (docs/renda-fixa.md, 6, R.5), contra o Postgres das migrations reais e as taxas reais do
 // Banco Central de 21/07 a 15/10/2026. Os valores esperados saem de um cálculo independente (Python, Decimal, regra da B3).
-[Collection(ApiCollection.Name)]
-public sealed class FixedIncomeBalancesApiTests(PostgresFixture postgres)
+public sealed class FixedIncomeBalancesApiTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

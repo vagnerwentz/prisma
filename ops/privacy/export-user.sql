@@ -20,6 +20,9 @@ SELECT jsonb_pretty(jsonb_build_object(
       'versaoDaPoliticaAceita', u.privacy_version,
       'aceiteEm', u.terms_accepted_at)
     FROM users u WHERE u.id = :'user_id'),
+  'recusasDeEmail', (
+    SELECT coalesce(jsonb_agg(jsonb_build_object('categoria', o.category, 'recusadoEm', o.created_at, 'origem', o.source) ORDER BY o.created_at), '[]')
+    FROM email_opt_outs o WHERE o.user_id = :'user_id'),
   'contas', (
     SELECT coalesce(jsonb_agg(to_jsonb(a) - 'user_id' - 'deleted_at' ORDER BY a.created_at), '[]')
     FROM accounts a WHERE a.user_id = :'user_id' AND a.deleted_at IS NULL),

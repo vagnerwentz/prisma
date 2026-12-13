@@ -15,8 +15,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Etapa A.3: "Apagar conta". Com a senha, a conta e tudo o que é dela saem do banco de vez; a dos outros fica. O id vai
 // para deleted_accounts, e a conta que voltar com um backup restaurado é apagada de novo.
-[Collection(ApiCollection.Name)]
-public sealed class AccountDeletionTests(PostgresFixture postgres)
+public sealed class AccountDeletionTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

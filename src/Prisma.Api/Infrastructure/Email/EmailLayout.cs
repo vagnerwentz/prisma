@@ -15,7 +15,10 @@ public sealed record EmailTemplate(
     IReadOnlyList<string> Paragraphs,
     EmailButton? Button = null,
     IReadOnlyList<EmailDetail>? Details = null,
-    string? Note = null);
+    string? Note = null,
+    // Só nos e-mails que a pessoa pode deixar de receber (CampaignCategory.Relationship): o rodapé com o motivo e o link, e os
+    // cabeçalhos do botão do cliente de e-mail. Os de conta (senha, confirmação) nunca levam.
+    EmailUnsubscribe? Unsubscribe = null);
 
 public sealed record EmailButton(string Label, Uri Url, bool ShowLinkFallback = true);
 
@@ -46,8 +49,24 @@ public static partial class EmailLayout
     // As faixas do PrismLogo, na mesma ordem.
     private static readonly string[] Spectrum = ["#8b5cf6", "#3b82f6", "#22d3ee", "#84cc16", "#f59e0b", "#f43f5e"];
 
+    // RFC 8058: o cliente de e-mail mostra o próprio botão "cancelar inscrição" e faz um POST sem página (o link de um clique). Os
+    // dois cabeçalhos juntos; só o primeiro, ele abriria a página, e a regra do Gmail e do Yahoo é a dupla.
+    public const string ListUnsubscribeHeader = "List-Unsubscribe";
+    public const string ListUnsubscribePostHeader = "List-Unsubscribe-Post";
+
     public static EmailContent Render(EmailTemplate email, Uri publicUrl) =>
-        new(email.Subject, Html(email, publicUrl), Text(email, publicUrl));
+        new(email.Subject, Html(email, publicUrl), Text(email, publicUrl), UnsubscribeHeaders(email.Unsubscribe));
+
+    private static IReadOnlyDictionary<string, string>? UnsubscribeHeaders(EmailUnsubscribe? unsubscribe) =>
+        unsubscribe is null
+            ? null
+            : new Dictionary<string, string>
+            {
+                [ListUnsubscribeHeader] = $"<{unsubscribe.OneClickLink}>",
+                [ListUnsubscribePostHeader] = "List-Unsubscribe=One-Click",
+            };
+
+    private const string UnsubscribeReason = "Você recebe este e-mail porque tem uma conta no Prisma Money.";
 
     private static string Html(EmailTemplate email, Uri publicUrl)
     {
@@ -146,10 +165,17 @@ public static partial class EmailLayout
                 </tr></table>
                 """);
 
+        var optOut = email.Unsubscribe is { } unsubscribe
+            ? $$"""
+                <p class="p-muted" style="margin:8px 0 0;font-size:12px;line-height:1.6;color:{{Muted}};">{{E(UnsubscribeReason)}} {{Rich($"[Deixar de receber este tipo de e-mail]({unsubscribe.PageLink})")}}</p>
+                """
+            : "";
+
         html.Append($$"""
             </td></tr>
             <tr><td class="p-pad" style="padding:24px 40px 32px;font-family:{{Sans}};">
               <p class="p-muted p-rule" style="margin:0;padding-top:20px;border-top:1px solid {{Rule}};font-size:12px;line-height:1.6;color:{{Muted}};">E-mail automático do Prisma Money.</p>
+              {{optOut}}
             </td></tr>
             </table>
             <p class="p-muted" style="margin:20px 0 0;font-family:{{Sans}};font-size:12px;line-height:1.6;color:{{Muted}};">Prisma Money · <a class="p-muted" href="{{E(publicUrl.ToString())}}" style="color:{{Muted}};text-decoration:none;">{{E(publicUrl.Host)}}</a></p>
@@ -181,6 +207,12 @@ public static partial class EmailLayout
             text.AppendLine(Plain(note)).AppendLine();
         text.AppendLine("--");
         text.AppendLine("E-mail automático do Prisma Money.");
+        if (email.Unsubscribe is { } unsubscribe)
+        {
+            text.AppendLine(UnsubscribeReason);
+            text.AppendLine($"Para deixar de receber este tipo de e-mail: {unsubscribe.PageLink}");
+        }
+
         text.Append($"Prisma Money · {publicUrl.Host}");
         return text.ToString();
     }

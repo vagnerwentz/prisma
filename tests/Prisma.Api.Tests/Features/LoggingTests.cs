@@ -12,8 +12,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Logs para investigar a produção (etapa H.3a): uma linha por requisição, eventos declarados e o
 // traceId que o cliente recebe no erro igual ao dos logs daquela requisição. Nada de e-mail ou senha.
-[Collection(ApiCollection.Name)]
-public sealed class LoggingTests(PostgresFixture postgres)
+public sealed class LoggingTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string WrongPassword = "senha-errada-999";
 

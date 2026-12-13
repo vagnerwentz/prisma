@@ -6,6 +6,7 @@ using Prisma.Api.Infrastructure.Email;
 using Prisma.Api.Infrastructure.Http;
 using Prisma.Api.Infrastructure.Logging;
 using Prisma.Domain;
+using Prisma.Domain.Emails;
 
 namespace Prisma.Api.Features.Admin;
 
@@ -20,7 +21,7 @@ public static class SendEmailTest
 
     public sealed class Handler(
         AppDbContext db, ICurrentUser currentUser, IEmailTransport transport, IOptions<EmailOptions> email, IOptions<AppOptions> app,
-        IClock clock, ILogger<Handler> logger)
+        IClock clock, UnsubscribeLinks links, ILogger<Handler> logger)
     {
         public async Task<Result<bool>> Execute(Request request, CancellationToken ct)
         {
@@ -33,10 +34,14 @@ public static class SendEmailTest
                 return new Error(ErrorType.Unauthorized, "Sessão expirada. Entre de novo.");
 
             var publicUrl = app.Value.PublicUrl;
-            var content = EmailLayout.Render(CampaignEmails.Example(template, publicUrl, clock.UtcNow), publicUrl);
+            // O link do rodapé é o do próprio dono, de verdade: o teste serve também para passar pelo descadastro (e voltar a receber pelo
+            // menu da conta). Só os modelos que a pessoa pode recusar levam o link.
+            var unsubscribe = template.Category.CanOptOut() ? links.For(userId, template.Category) : null;
+            var content = EmailLayout.Render(CampaignEmails.Example(template, publicUrl, clock.UtcNow, unsubscribe), publicUrl);
             var settings = email.Value;
             var result = await transport.SendAsync(
-                new EmailMessage(settings.From, settings.ReplyTo, address, "[Teste] " + content.Subject, content.Html, content.Text), ct);
+                new EmailMessage(settings.From, settings.ReplyTo, address, "[Teste] " + content.Subject, content.Html, content.Text, content.Headers),
+                ct);
 
             if (result.Status != EmailSendStatus.Sent)
             {

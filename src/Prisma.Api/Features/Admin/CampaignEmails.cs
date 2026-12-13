@@ -5,6 +5,7 @@ using Prisma.Api.Infrastructure;
 using Prisma.Api.Infrastructure.Auth;
 using Prisma.Api.Infrastructure.Email;
 using Prisma.Domain;
+using Prisma.Domain.Emails;
 
 namespace Prisma.Api.Features.Admin;
 
@@ -35,7 +36,7 @@ public static class CampaignEmails
         ],
         Note: "Não foi você? É só ignorar este e-mail. Sem a confirmação, a conta não é ativada.");
 
-    public static EmailTemplate MissYou(string address, Uri signInLink) => new(
+    public static EmailTemplate MissYou(string address, Uri signInLink, EmailUnsubscribe unsubscribe) => new(
         Subject: "Sentimos sua falta no Prisma Money",
         Preheader: "Suas contas e lançamentos continuam guardados.",
         Eyebrow: "Faz um tempo",
@@ -46,14 +47,17 @@ public static class CampaignEmails
             "Tudo o que você registrou continua guardado do jeito que ficou. Se quiser retomar, é só entrar: lançar uma compra leva alguns segundos.",
         ],
         Button: new EmailButton("Entrar no Prisma Money", signInLink, ShowLinkFallback: false),
-        Note: "Se o Prisma não faz mais sentido para você, tudo bem. Dá para apagar a conta pelo menu do app, e tudo sai na hora.");
+        Note: "Se o Prisma não faz mais sentido para você, tudo bem. Dá para apagar a conta pelo menu do app, e tudo sai na hora.",
+        Unsubscribe: unsubscribe);
 
-    // O e-mail do modelo com dados de exemplo (a prévia e o teste): nunca uma pessoa de verdade, nem um token que valha.
-    public static EmailTemplate Example(CampaignTemplate template, Uri publicUrl, DateTime nowUtc) => template.Kind switch
+    // O e-mail do modelo com dados de exemplo (a prévia e o teste): nunca uma pessoa de verdade. `unsubscribe` é o link do rodapé dos
+    // modelos que a pessoa pode recusar: na prévia é um exemplo sem validade, no teste é o do próprio dono.
+    public static EmailTemplate Example(CampaignTemplate template, Uri publicUrl, DateTime nowUtc, EmailUnsubscribe? unsubscribe) => template.Kind switch
     {
         EmailKind.ConfirmEmailReminder => ConfirmReminder(
             ExampleAddress, AuthEmails.ConfirmEmailLink(publicUrl, ExampleUserId, "exemplo"), nowUtc + ConfirmEmailTokenProvider.Lifespan),
-        EmailKind.MissYou => MissYou(ExampleAddress, AuthEmails.SignInLink(publicUrl)),
+        EmailKind.MissYou => MissYou(
+            ExampleAddress, AuthEmails.SignInLink(publicUrl), unsubscribe ?? throw new ArgumentNullException(nameof(unsubscribe))),
         _ => throw new ArgumentOutOfRangeException(nameof(template)),
     };
 }
@@ -77,9 +81,9 @@ public sealed class ConfirmEmailReminderComposer(UserManager<AppUser> users, IOp
     }
 }
 
-// "Sentimos sua falta". Quem voltou depois de o e-mail entrar na fila não recebe. O descadastro ainda não existe, então o
-// catálogo bloqueia o modelo (EmailCampaignCatalog.UnsubscribeAvailable); o rodapé de descadastro entra com ele.
-public sealed class MissYouComposer(UserManager<AppUser> users, IOptions<AppOptions> app) : IEmailComposer
+// "Sentimos sua falta". Quem voltou depois de o e-mail entrar na fila não recebe, e quem pediu para não receber também não (a fila
+// confere isso antes de chamar o montador). Leva o link do descadastro no rodapé e o cabeçalho de um clique (docs/admin-email.md, 5).
+public sealed class MissYouComposer(UserManager<AppUser> users, IOptions<AppOptions> app, UnsubscribeLinks links) : IEmailComposer
 {
     public EmailKind Kind => EmailKind.MissYou;
 
@@ -90,6 +94,7 @@ public sealed class MissYouComposer(UserManager<AppUser> users, IOptions<AppOpti
             return null;
 
         var publicUrl = app.Value.PublicUrl;
-        return EmailLayout.Render(CampaignEmails.MissYou(email.ToAddress, AuthEmails.SignInLink(publicUrl)), publicUrl);
+        var unsubscribe = links.For(user.Id, CampaignCategory.Relationship);
+        return EmailLayout.Render(CampaignEmails.MissYou(email.ToAddress, AuthEmails.SignInLink(publicUrl), unsubscribe), publicUrl);
     }
 }

@@ -18,7 +18,6 @@ public enum CampaignAudienceKind
 public sealed record CampaignTemplate(
     string Code,
     EmailKind Kind,
-    CampaignCategory Category,
     CampaignAudienceKind Audience,
     string Name,
     string Description,
@@ -26,26 +25,31 @@ public sealed record CampaignTemplate(
     // O "há N dias" que a tela propõe; o dono troca.
     int DefaultDays,
     // Quanto esperar para mandar o mesmo modelo à mesma pessoa de novo; nulo = uma vez por conta, para sempre.
-    int? MinDaysBetween);
+    int? MinDaysBetween)
+{
+    // Vem do tipo de e-mail (EmailKinds.CategoryOf), para o catálogo, a fila e o descadastro nunca discordarem.
+    public CampaignCategory Category => Kind.CategoryOf();
+}
 
 public static class EmailCampaignCatalog
 {
-    // Enquanto não há o descadastro (etapa seguinte), um modelo de relacionamento não sai para ninguém: a trava é de código, não de
-    // cuidado. Vira verdadeiro junto com o link para a pessoa deixar de receber.
-    public static bool UnsubscribeAvailable => false;
+    // O descadastro existe (AE.6/AE.7): o e-mail de relacionamento leva o link e o cabeçalho de um clique, o público deixa de fora quem
+    // recusou, e a fila confere os dois na hora de enviar (EmailKinds.LacksUnsubscribe). A trava continua no CampaignGuard, que
+    // recusa um modelo de relacionamento sempre que isto for falso.
+    public static bool UnsubscribeAvailable => true;
 
     public static readonly Error UnknownTemplate = new(ErrorType.NotFound, "Modelo de e-mail desconhecido.", "UnknownTemplate");
 
     public static readonly IReadOnlyList<CampaignTemplate> All =
     [
-        new("confirm-reminder", EmailKind.ConfirmEmailReminder, CampaignCategory.Account, CampaignAudienceKind.StuckSignup,
+        new("confirm-reminder", EmailKind.ConfirmEmailReminder, CampaignAudienceKind.StuckSignup,
             "Falta confirmar o e-mail",
             "Lembra quem criou a conta e não confirmou o e-mail, com um link novo. Um lembrete por conta, para sempre.",
             "Contas sem o e-mail confirmado há N dias ou mais",
             DefaultDays: 3, MinDaysBetween: null),
-        new("miss-you", EmailKind.MissYou, CampaignCategory.Relationship, CampaignAudienceKind.Inactive,
+        new("miss-you", EmailKind.MissYou, CampaignAudienceKind.Inactive,
             "Sentimos sua falta",
-            "Convida a voltar quem confirmou o e-mail e está sem acessar o app. Só sai com o descadastro.",
+            "Convida a voltar quem confirmou o e-mail e está sem acessar o app. Leva o link para deixar de receber, e quem já pediu fica de fora.",
             "Contas sem acesso há N dias ou mais",
             DefaultDays: 30, MinDaysBetween: 30),
     ];

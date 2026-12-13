@@ -14,6 +14,7 @@ using Prisma.Api.Features.Auth;
 using Prisma.Api.Features.Categories;
 using Prisma.Api.Features.Dashboard;
 using Prisma.Api.Features.Diagnostics;
+using Prisma.Api.Features.EmailPreferences;
 using Prisma.Api.Features.FixedIncome;
 using Prisma.Api.Features.Investments;
 using Prisma.Api.Features.Statements;
@@ -90,6 +91,7 @@ builder.Services.AddReferenceRateFeatures(builder.Configuration);
 builder.Services.AddInvestmentFeatures();
 builder.Services.AddFixedIncomeFeatures();
 builder.Services.AddAdminFeatures();
+builder.Services.AddEmailPreferencesFeatures();
 
 builder.Services.AddHealthChecks()
     .AddCheck<DatabaseHealthCheck>("database");
@@ -158,5 +160,6 @@ app.MapInvestmentEndpoints();
 app.MapFixedIncomeEndpoints();
 app.MapDiagnosticsEndpoints();
 app.MapAdminEndpoints();
+app.MapEmailPreferencesEndpoints();
 
 app.Run();

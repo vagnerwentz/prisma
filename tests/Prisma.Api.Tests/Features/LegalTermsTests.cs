@@ -12,8 +12,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Etapa A.4: o aceite dos termos de uso e da política de privacidade. Sem ele não há cadastro; quem já tinha conta (ou
 // aceitou uma versão anterior) aceita ao entrar, e a API guarda as versões e o instante.
-[Collection(ApiCollection.Name)]
-public sealed class LegalTermsTests(PostgresFixture postgres)
+public sealed class LegalTermsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record SessionDto(Guid Id, string Email, bool MustAcceptTerms);
 

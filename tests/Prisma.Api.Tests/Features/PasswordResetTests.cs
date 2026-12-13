@@ -14,8 +14,7 @@ using Shouldly;
 namespace Prisma.Api.Tests.Features;
 
 // docs/email.md, 5.2 (etapa H.4c): "Esqueci a senha". O link do e-mail é lido do que o transporte falso recebeu.
-[Collection(ApiCollection.Name)]
-public sealed partial class PasswordResetTests(PostgresFixture postgres)
+public sealed partial class PasswordResetTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private const string Password = PrismaApiFactory.Password;
     private const string NewPassword = "senha-nova-456";

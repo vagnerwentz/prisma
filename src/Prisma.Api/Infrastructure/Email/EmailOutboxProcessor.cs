@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Prisma.Api.Infrastructure.Logging;
 using Prisma.Domain;
+using Prisma.Domain.Emails;
 
 namespace Prisma.Api.Infrastructure.Email;
 
@@ -28,13 +29,14 @@ public sealed class EmailOutboxProcessor(
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var transport = scope.ServiceProvider.GetRequiredService<IEmailTransport>();
         var composers = scope.ServiceProvider.GetServices<IEmailComposer>().ToDictionary(c => c.Kind);
+        var optOuts = scope.ServiceProvider.GetRequiredService<EmailOptOuts>();
 
         var ids = await ClaimAsync(db, ct);
         var summary = new EmailRunSummary(ids.Count, 0, 0, 0, 0);
         foreach (var id in ids)
         {
             var email = await db.OutboxEmails.SingleAsync(e => e.Id == id, ct);
-            var status = await ProcessAsync(email, transport, composers, ct);
+            var status = await ProcessAsync(email, transport, composers, optOuts, ct);
             await db.SaveChangesAsync(ct);
             summary = status switch
             {
@@ -82,7 +84,8 @@ public sealed class EmailOutboxProcessor(
     }
 
     private async Task<EmailStatus> ProcessAsync(
-        OutboxEmail email, IEmailTransport transport, IReadOnlyDictionary<EmailKind, IEmailComposer> composers, CancellationToken ct)
+        OutboxEmail email, IEmailTransport transport, IReadOnlyDictionary<EmailKind, IEmailComposer> composers, EmailOptOuts optOuts,
+        CancellationToken ct)
     {
         if (!composers.TryGetValue(email.Kind, out var composer))
         {
@@ -94,6 +97,16 @@ public sealed class EmailOutboxProcessor(
         EmailSendResult result;
         try
         {
+            // Quem deixou de receber entre o pedido e o envio (a fila é escalonada: o e-mail pode esperar minutos) não recebe. A
+            // conferência no público do disparo não basta; esta, na hora de enviar, é a que vale.
+            var category = email.Kind.CategoryOf();
+            if (category.CanOptOut() && await optOuts.IsOptedOutAsync(email.UserId, category, ct))
+            {
+                email.MarkSkipped();
+                logger.EmailSkippedOptedOut(email.Id, email.Kind);
+                return email.Status;
+            }
+
             var content = await composer.ComposeAsync(email, ct);
             if (content is null)
             {
@@ -102,9 +115,17 @@ public sealed class EmailOutboxProcessor(
                 return email.Status;
             }
 
+            if (EmailKinds.LacksUnsubscribe(email.Kind, content))
+            {
+                email.MarkFailed("missing_unsubscribe");
+                logger.EmailFailed(email.Id, email.Kind, email.Attempts, "missing_unsubscribe");
+                return email.Status;
+            }
+
             var settings = options.Value;
             result = await transport.SendAsync(
-                new EmailMessage(settings.From, settings.ReplyTo, email.ToAddress, content.Subject, content.Html, content.Text), ct);
+                new EmailMessage(settings.From, settings.ReplyTo, email.ToAddress, content.Subject, content.Html, content.Text, content.Headers),
+                ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {

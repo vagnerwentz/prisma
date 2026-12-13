@@ -8,8 +8,7 @@ namespace Prisma.Api.Tests.Features;
 
 // Erros do navegador chegam ao servidor (etapa H.3b): o relato vira um log ClientError, com o userId
 // da sessão quando há uma. Só mensagem, pilha, tela (sem consulta), tipo e versão.
-[Collection(ApiCollection.Name)]
-public sealed class ClientErrorsTests(PostgresFixture postgres)
+public sealed class ClientErrorsTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record Me(Guid Id, string Email);
 

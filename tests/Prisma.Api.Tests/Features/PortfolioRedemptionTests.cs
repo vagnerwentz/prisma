@@ -13,8 +13,7 @@ namespace Prisma.Api.Tests.Features;
 // data da carteira, o resgate depois do fim do ano não conta nele, o objetivo resgatado por inteiro some e a linha conta só os aportes que
 // ainda têm principal. Os valores saem do cálculo independente de FixedIncomeRedemptionTests (CDI real de 21/07 a 15/10/2026): CDB a
 // 100 % do CDI; resgate de R$ 3.000,00 em 15/09/2026 de um aporte de R$ 10.000,00 tira 293.987 de principal e deixa 706.013.
-[Collection(ApiCollection.Name)]
-public sealed class PortfolioRedemptionTests(PostgresFixture postgres)
+public sealed class PortfolioRedemptionTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private sealed record IdDto(Guid Id);
 

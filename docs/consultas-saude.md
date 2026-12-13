@@ -227,6 +227,26 @@ ORDER BY 1;
 ```
 
 ```sql
+-- Quem deixou de receber o "sentimos sua falta" (docs/admin-email.md, seção 5), por onde saiu e há quanto tempo: só contagens
+SELECT o.category,
+       o.source,
+       count(*)                                                    AS pessoas,
+       count(*) FILTER (WHERE o.created_at > now() - interval '30 days') AS ultimos_30_dias
+FROM email_opt_outs o
+GROUP BY 1, 2
+ORDER BY 1, 2;
+```
+
+```sql
+-- Dos que receberam o "sentimos sua falta", quantos recusaram depois (a taxa de saída: se subir, o e-mail está incomodando)
+SELECT count(DISTINCT r.user_id)                                                           AS receberam,
+       count(DISTINCT r.user_id) FILTER (WHERE o.user_id IS NOT NULL AND o.created_at >= r.created_at) AS recusaram_depois
+FROM email_campaign_recipients r
+LEFT JOIN email_opt_outs o ON o.user_id = r.user_id AND o.category = 'Relationship'
+WHERE r.kind = 'MissYou';
+```
+
+```sql
 -- Taxa de confirmação: de quem recebeu o e-mail de confirmação, quantos confirmaram
 SELECT count(DISTINCT e.user_id)                                   AS receberam,
        count(DISTINCT e.user_id) FILTER (WHERE u.email_confirmed)  AS confirmaram
