@@ -331,7 +331,8 @@ Desenho em `docs/admin-email.md`. O que operar:
   responde 500. Rode `dotnet ef database update -p src/Prisma.Api -s src/Prisma.Api` e reinicie a API. Na produção as migrations
   sobem sozinhas.
 - **Privacidade.** O último acesso é dado pessoal: vai na cópia pedida pelo titular (`ultimoAcessoEm`, `ops/privacy/export-user.sql`)
-  e sai junto com a conta. Não está citado na política de privacidade (decisão do dono, 2026-10-30; `docs/admin-email.md`, seção 2).
+  e sai junto com a conta. Entrou na política de privacidade em 2026-11-04 (seções 3.1 e 3.3), junto com o "sentimos sua falta" que o usa
+  (`docs/admin-email.md`, seção 5).
 
 ## 4.7 Disparos de e-mail pelo admin (AE.4)
 
@@ -346,15 +347,25 @@ Desenho e travas em `docs/admin-email.md`, 3.3. O que operar:
 - **Cota do Resend.** O plano gratuito tem 100 e-mails por dia e 3.000 por mês, e **a conta inteira divide essa cota** (cadastro,
   senha e disparo). O teto de 50 por disparo existe por isso: antes de subi-lo, confira o plano. Um disparo de 50 leva uns 4 minutos
   na fila, e o e-mail de senha ou de confirmação pedido nesse meio tempo passa à frente.
-- **Variável nova no Railway:** nenhuma é obrigatória. A migration `AddEmailCampaigns` (duas tabelas) sobe sozinha com o deploy.
+- **Variável nova no Railway:** nenhuma é obrigatória. As migrations `AddEmailCampaigns` (duas tabelas) e `AddEmailOptOuts` (a das recusas) sobem sozinhas com o deploy.
+  `RateLimiting__EmailUnsubscribe__PermitLimit` (descadastro pelo link, por IP por minuto, padrão 120) é opcional.
 - **Ver o que saiu:** `GET /admin/emails/campaigns` (ou o SQL de `docs/consultas-saude.md`, seção 4): modelo, dias, quantas pessoas e
   quando, sem dado de ninguém. Quem pediu só aparece no log (`EmailCampaignSent`, com o `userId`).
 - **Um e-mail do disparo não chegou:** o mesmo caminho da seção 8.4: o `outbox_emails` pelo tipo (`ConfirmEmailReminder`) e o status, e o
   Resend em *Emails*. `Skipped` é normal: a pessoa confirmou, ou voltou, depois de entrar na fila.
-- **"Não posso enviar o sentimos sua falta":** é a trava de código (`UnsubscribeRequired`), até o descadastro existir (AE.6/AE.7, em espera por decisão do dono). A
-  prévia e o teste para o próprio dono funcionam.
+- **Antes do primeiro "sentimos sua falta" na produção** (`docs/admin-email.md`, seção 5.6): (1) o deploy com a migration e a política (seções 3.1 e 3.3) já no ar; (2) em
+  Administração → E-mails, **"Enviar teste para mim" a um Gmail seu**: abra "Mostrar original" e confira `dkim=pass` e os cabeçalhos `List-Unsubscribe` e
+  `List-Unsubscribe-Post`, veja o botão "cancelar inscrição" do Gmail e passe pelo link (volte a receber em *E-mails*, no menu da conta); (3) só então escolha os dias,
+  confira a contagem e envie. Se o Gmail não mostrar o botão ou o DKIM não cobrir o cabeçalho, **não envie** e me avise: o rodapé continua valendo, mas é o botão que protege a reputação do
+  domínio dos e-mails de conta.
+- **Alguém pediu, por e-mail (contato@), para parar de receber:** responda que o link do rodapé ou *E-mails*, no menu da conta, resolve na hora; se a pessoa preferir que você faça,
+  rode como `prisma_app`: `INSERT INTO email_opt_outs (user_id, category, source, created_at) SELECT id, 'Relationship', 'Account', now() FROM users WHERE normalized_email =
+  upper('<e-mail>') ON CONFLICT DO NOTHING;` (registre o pedido em `.lgpd/pedidos.md`, seção 9). Para ver quem já saiu, só a contagem: `docs/consultas-saude.md`, seção 4.
+- **Quem recusou voltou a receber / não deveria receber:** o público do disparo, a fila (`EmailSkippedOptedOut`) e o próprio e-mail (`missing_unsubscribe`) conferem a recusa; se um e-mail
+  de relacionamento saiu para quem tinha linha em `email_opt_outs`, é defeito: guarde o `outbox_emails` (id, tipo e hora) e investigue antes de qualquer outro disparo.
 - **Privacidade.** `email_campaign_recipients` registra que a pessoa recebeu o disparo (para não mandar duas vezes) e some com a conta
-  (cascata, coberta pelo teste de exclusão). Não vai na cópia dos dados do titular: é controle operacional, como a fila de e-mails.
+  (cascata, coberta pelo teste de exclusão). Não vai na cópia dos dados do titular: é controle operacional, como a fila de e-mails. Já a **recusa** do e-mail de
+  relacionamento (`email_opt_outs`) vai na cópia (`recusasDeEmail`) e também some com a conta.
 
 ## 5. Backup fora do Railway (H.2b)
 
@@ -728,6 +739,8 @@ As respostas pelo Gmail contam na cota do Resend junto com os e-mails do app (gr
   | Pedido barrado pelo limite por pessoa | `@eventName:EmailThrottled` |
 | Disparos do admin: um foi para a fila / uma trava o recusou (com o motivo) | `@eventName:EmailCampaignSent` / `@eventName:EmailCampaignRefused` |
 | "Enviar teste para mim" do admin: saiu / o fornecedor não aceitou | `@eventName:EmailTestSent` / `@eventName:EmailTestFailed` |
+| Alguém deixou de receber o "sentimos sua falta" (link, clique do Gmail ou menu) / voltou a receber | `@eventName:EmailOptedOut` / `@eventName:EmailOptedIn` |
+| Link de descadastro recusado (cortado, mexido) / e-mail que a fila não enviou porque a pessoa recusou | `@eventName:EmailUnsubscribeRejected` / `@eventName:EmailSkippedOptedOut` |
   | Cadastro com e-mail que já tem conta (vai o aviso ao dono) | `@eventName:RegistrationOfExistingAccount` |
   | E-mails confirmados / links recusados (motivo: vencido, mexido, senha errada) | `@eventName:EmailConfirmed` / `@eventName:EmailConfirmationRejected` |
   | Login com a senha certa e o e-mail sem confirmar | `@eventName:LoginFailed` com `@reason:EmailNotConfirmed` |

@@ -30,6 +30,12 @@ const ChangePasswordPage = lazy(() =>
   import('@/features/auth/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })),
 )
 const DeleteAccountPage = lazy(() => import('@/features/auth/DeleteAccountPage').then((m) => ({ default: m.DeleteAccountPage })))
+const UnsubscribePage = lazy(() =>
+  import('@/features/emailPreferences/UnsubscribePage').then((m) => ({ default: m.UnsubscribePage })),
+)
+const EmailPreferencesPage = lazy(() =>
+  import('@/features/emailPreferences/EmailPreferencesPage').then((m) => ({ default: m.EmailPreferencesPage })),
+)
 const AdminHomePage = lazy(() => import('@/features/admin/AdminHomePage').then((m) => ({ default: m.AdminHomePage })))
 const AdminPage = lazy(() => import('@/features/admin/AdminPage').then((m) => ({ default: m.AdminPage })))
 const AdminEmailsPage = lazy(() => import('@/features/admin/AdminEmailsPage').then((m) => ({ default: m.AdminEmailsPage })))
@@ -62,6 +68,8 @@ export function App() {
             </Route>
             {/* O link do e-mail: abre com ou sem sessão (quem confirma entra como a conta do link). */}
             <Route path="/confirmar-email" element={<ConfirmEmailPage />} />
+            {/* O link "Deixar de receber" dos e-mails de relacionamento: com ou sem sessão, o token diz de quem é. */}
+            <Route path="/descadastrar" element={<UnsubscribePage />} />
             {/* Senha nova pelo e-mail: com ou sem sessão (o aviso de senha trocada leva aqui de qualquer aparelho). */}
             <Route path="/esqueci-senha" element={<ForgotPasswordPage />} />
             <Route path="/nova-senha" element={<NewPasswordPage />} />
@@ -76,6 +84,7 @@ export function App() {
                 <Route path="/contas/recorrencias" element={<RecurrencesPage />} />
                 <Route path="/contas/:id" element={<AccountDetailPage />} />
                 <Route path="/contas/investimentos" element={<InvestmentsPage />} />
+                <Route path="/preferencias-de-email" element={<EmailPreferencesPage />} />
                 <Route path="/trocar-senha" element={<ChangePasswordPage />} />
                 <Route path="/apagar-conta" element={<DeleteAccountPage />} />
               </Route>

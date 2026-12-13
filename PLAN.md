@@ -874,7 +874,7 @@ sem aceite. Depois da revisão assistida (GPT) dos rascunhos: o que a pessoa exc
   advogado no fim de cada um. *Feito o rascunho (2026-10-14):* `.lgpd/policies/privacy-policy-v1-draft.md` e
   `terms-of-use-v1-draft.md`, revisão 2 com os apontamentos da revisão assistida (cada documento traz o histórico).
   Pendência crítica: a transferência internacional (art. 33). Revisão 3 com a A.3; a v1 pública sai dela na A.4.
-- [ ] **A.2 Revisão jurídica** (dono, com advogado). Respostas às perguntas abertas (no fim de cada rascunho, em
+- [ ] **A.2 Revisão jurídica** (dono, com advogado). **Dispensada pelo dono em 2026-11-04** (não há equipe jurídica; as skills `lgpd-*` e as avaliações em `.lgpd/` são o que há): fica aberta só como lembrete, e as mudanças da política seguem a regra abaixo. Respostas às perguntas abertas (no fim de cada rascunho, em
   `.lgpd/`). *Decisão do dono (2026-10-14):* a v1 vai ao ar antes da revisão, sem as notas internas; o que o advogado
   pedir entra como v1.0.x (redação) ou v1.1 (muda direitos ou o tratamento, e pede novo aceite).
   *Revisão com a skill `lgpd` (Sushegaad, 2026-10-14), que não substitui advogado:* o dono não tem advogado por agora
@@ -1238,9 +1238,8 @@ em `market_sync_runs`, execução síncrona, horário automático mantido): M1 e
 ## Admin: pessoas inativas e e-mail em massa (`docs/admin-email.md`)
 
 Pedido do dono (2026-10-29): achar quem não entra há algum tempo e mandar um e-mail, vendo antes a prévia. O desenho
-inteiro, as decisões da conversa e o que segue em aberto estão em `docs/admin-email.md`; **só a AE.1 está aprovada**.
-O restante (contagens no admin, descadastro, segmentos, campanha com prévia, disparo) vira etapa quando o dono decidir
-a base legal e a redação da política.
+inteiro, as decisões da conversa e o que segue em aberto estão em `docs/admin-email.md`. **A AE.1 a AE.7 estão feitas**
+(a AE.6 e a AE.7, o descadastro e a liberação do "sentimos sua falta", depois de o dono decidir a base legal, em 2026-11-04).
 
 - [x] **AE.1 Último acesso** — `users.last_seen_at` carimbado no primeiro pedido autenticado de cada dia civil em São
   Paulo (não só no login: o cookie é persistente), por um UPDATE condicional atrás de uma memória do dia
@@ -1284,7 +1283,7 @@ a base legal e a redação da política.
 - [x] **AE.4 Disparos de e-mail pelo admin (mecanismo, backend)** — pedido do dono (2026-10-31): várias formas de disparo, não só a
   confirmação. Um disparo = **um modelo + um público**: `confirm-reminder` (`ConfirmEmailReminder`, categoria **conta**: não confirmou
   há N dias, um lembrete por conta, para sempre) e `miss-you` (`MissYou`, categoria **relacionamento**: confirmou e está sem acesso há
-  N dias, intervalo de 30 dias), que já existe mas **não sai para ninguém** até o descadastro. API `/admin/emails`: `templates`,
+  N dias, intervalo de 30 dias), que existia mas **não saía para ninguém** até o descadastro (liberado na AE.7). API `/admin/emails`: `templates`,
   `audience` (só a contagem e o teto), `preview` (dados de exemplo), `test` (só para o endereço do próprio admin, `[Teste]`), `send`
   e `campaigns` (histórico). Travas (`CampaignGuard`, domínio): categoria, alguém no público, teto por disparo (50), a contagem que
   o dono viu (`expectedCount`, senão 409); ninguém duas vezes (`email_campaign_recipients`); `clientRequestId` idempotente; lock do
@@ -1320,10 +1319,22 @@ a base legal e a redação da política.
   histórico com a hora de São Paulo; modelo bloqueado com o botão desabilitado e o motivo. Tipos, lint e build limpos; Vitest 632.
   **Falta a conferência do dono**, no celular. No desenvolvimento o logo do cabeçalho do e-mail aparece quebrado na prévia porque vem de
   `App:PublicUrl` (o Vite na 5173, que não estava de pé); na produção é o domínio.
-- [ ] **AE.6 Descadastro — EM ESPERA por decisão do dono (2026-10-31), não implementar sem ele pedir** — preferência por pessoa no Prisma, link assinado sem login, `List-Unsubscribe` e `List-Unsubscribe-Post`;
-  depende da base legal do e-mail de relacionamento (legítimo interesse ou consentimento) e de revisar a política.
-- [ ] **AE.7 Liberar o "sentimos sua falta" — EM ESPERA (depende da AE.6)** — `UnsubscribeAvailable` verdadeiro, rodapé de descadastro no texto, e o teste de que o
-  e-mail de relacionamento sai só com ele.
+- [x] **AE.6 Descadastro** — decisão do dono em 2026-11-04: base legal = **legítimo interesse** (o e-mail vai a todas as contas confirmadas do público, sem aceite novo; o descadastro é o direito
+  de oposição, LGPD art. 18, § 2º). Preferência por pessoa **no Prisma** (não nos Audiences/Topics do Resend: copiariam os e-mails para fora, deixariam a preferência fora do "apagar conta" e
+  da cópia dos dados e criariam duas fontes da verdade): tabela `email_opt_outs` (`user_id`, `category`, `source`, `created_at`; só as recusas; cascata; global em `GlobalTables`; migration `AddEmailOptOuts`),
+  serviço `EmailOptOuts` (recusar idempotente por `INSERT … SELECT … FROM users … ON CONFLICT DO NOTHING`, que não depende de a conta existir). Token **sem estado** (`UnsubscribeLinks`): `<pessoa>|<categoria>`
+  cifrado pelo Data Protection com propósito versionado, sem prazo, sem uso único, sem `SecurityStamp`; um token de conta, de outra chave ou mexido é recusado. `POST /email/unsubscribe?t=…`
+  (anônimo, sem GET, limite próprio `email-unsubscribe` de 120/min por IP, `{ optedOut: true }` ou `400 InvalidLink`; o corpo `List-Unsubscribe=One-Click` marca a origem `OneClick`, RFC 8058) e
+  `GET`/`PUT /email/preferences` (menu da conta; voltar a receber só aqui, logado). Telas: `/descadastrar#t=…` (pergunta e grava num POST, com ou sem sessão) e `/preferencias-de-email`
+  ("E-mails" no menu da conta). Eventos `EmailOptedOut` (5013), `EmailOptedIn` (5014), `EmailUnsubscribeRejected` (5015), `EmailSkippedOptedOut` (5016). Cópia dos dados do titular com `recusasDeEmail`.
+- [x] **AE.7 Liberar o "sentimos sua falta"** — `UnsubscribeAvailable` verdadeiro; o e-mail leva o rodapé ("Você recebe este e-mail porque tem uma conta no Prisma Money." e o link, sem "aceitou") e os cabeçalhos
+  `List-Unsubscribe` + `List-Unsubscribe-Post` (`EmailTemplate.Unsubscribe`, `EmailLayout`; `EmailContent`/`EmailMessage` ganharam `Headers`; o `ResendEmailTransport` manda o objeto `headers` e o
+  `FolderEmailTransport` os mostra). A recusa é respeitada em três camadas: o público e a contagem (`CampaignAudienceQuery`), a fila **na hora de enviar** (`Skipped`, para quem recusa depois de enfileirado) e
+  o próprio e-mail (`EmailKinds.LacksUnsubscribe`: relacionamento sem o cabeçalho não sai, `missing_unsubscribe`). A categoria de cada tipo é de `EmailKinds.CategoryOf` e a regra de quem recusa, de
+  `CampaignCategory.CanOptOut()`; e-mail de conta nunca leva descadastro. Política de privacidade **v1.1** (3.1, 3.3, 5, 7 e histórico; nova finalidade, então sobe a versão e a tela de aceite é o aviso que a seção 11 promete; **o primeiro envio vem depois do deploy**), `.lgpd/legitimate-interest.md`
+  (seção 3) e `.lgpd/ropa.md` (operação 8). Provado com testes e **14 mutações** (`docs/admin-email.md`, 5.10); verificado de ponta a ponta numa API paralela com o Chrome (e-mail real na pasta, clique na página,
+  `curl` de um clique, caixa do menu, 390 e 1280 px, claro e escuro). **A conferir pelo dono:** o roteiro de `docs/admin-email.md`, 5.9, na máquina dele; e, na produção, o teste a um Gmail (`dkim=pass`, os dois
+  cabeçalhos e o botão "cancelar inscrição"; `docs/operacao.md`, 4.7) antes do primeiro envio. Sem decisão pendente.
 
 ---
 

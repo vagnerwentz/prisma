@@ -33,3 +33,6 @@ export const adminMarketKey = ['admin', 'market-data'] as const
 export const adminPeopleKey = ['admin', 'people'] as const
 // Admin: disparos de e-mail (docs/admin-email.md, AE.5): modelos, contagem do público, prévia e histórico. Só números e textos de exemplo.
 export const adminEmailsKey = ['admin', 'emails'] as const
+
+// O que a pessoa recebe por e-mail (docs/admin-email.md, seção 5).
+export const emailPreferencesKey = ['email-preferences'] as const

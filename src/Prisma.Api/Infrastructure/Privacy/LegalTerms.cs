@@ -7,12 +7,13 @@ namespace Prisma.Api.Infrastructure.Privacy;
 // que a versão escrita lá é a daqui.
 //
 // Mudou a versão de um dos dois, quem aceitou a anterior vê a tela de aceite ao entrar (SessionUser.MustAcceptTerms):
-// os termos prometem pedir o novo aceite no app, e continuar usando não substitui o aceite. Só suba a versão em
-// mudança que pede aceite; correção de redação muda o texto e fica na mesma versão.
+// os termos prometem pedir o novo aceite no app, e continuar usando não substitui o aceite. Suba a versão quando a mudança
+// toca o tratamento (nova finalidade, novo dado ou fornecedor, outro prazo) ou os direitos: a política promete avisar antes de valer, e
+// a tela de aceite é esse aviso. Correção de redação, sem mudar o tratamento, muda o texto e fica na mesma versão (v1.1: o lembrete por e-mail).
 public static class LegalTerms
 {
     public const string TermsVersion = "1.0";
-    public const string PrivacyVersion = "1.0";
+    public const string PrivacyVersion = "1.1";
 
     public static bool MustAccept(AppUser user) =>
         user.TermsVersion != TermsVersion || user.PrivacyVersion != PrivacyVersion;

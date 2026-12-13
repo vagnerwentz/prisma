@@ -33,7 +33,8 @@ public sealed class EmailPreviewTests
             "confirm-reminder" => CampaignEmails.ConfirmReminder("pessoa@exemplo.com.br",
                 AuthEmails.ConfirmEmailLink(PublicUrl, Guid.Parse("0199e3a2-6f1c-7d3e-9a41-5b8c2d7e4f10"), "CfDJ8Exemplo+de/token=="),
                 new DateTime(2026, 10, 17, 0, 31, 0, DateTimeKind.Utc)),
-            "miss-you" => CampaignEmails.MissYou("pessoa@exemplo.com.br", AuthEmails.SignInLink(PublicUrl)),
+            "miss-you" => CampaignEmails.MissYou("pessoa@exemplo.com.br", AuthEmails.SignInLink(PublicUrl),
+                new EmailUnsubscribe(new Uri(PublicUrl, "descadastrar#t=exemplo"), new Uri(PublicUrl, "api/email/unsubscribe?t=exemplo"))),
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
         };
         var content = EmailLayout.Render(template, PublicUrl);

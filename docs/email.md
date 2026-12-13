@@ -46,10 +46,13 @@ outbox_emails (Postgres) ──► EmailOutboxWorker (BackgroundService)
 
 - **`IEmailTransport.Send(EmailMessage, ct)`** devolve `Sent`, `Retry` (falha passageira: rede, tempo esgotado, 429,
   5xx) ou `Reject` (falha que repetir não conserta: endereço inválido, 4xx de validação, chave errada).
-- **`EmailMessage`**: remetente, responder-para, destinatário, assunto, HTML e texto puro.
+- **`EmailMessage`**: remetente, responder-para, destinatário, assunto, HTML, texto puro e, opcionais, cabeçalhos próprios (`Headers`: o
+  `List-Unsubscribe` dos e-mails de relacionamento; o Resend os recebe no objeto `headers` do `POST /emails`, e o `FolderEmailTransport` os mostra no topo do `.html`).
 - **`IEmailComposer`**: um por tipo de e-mail, monta o conteúdo na hora do envio (com o link e o token novos). Nulo
   quando o motivo deixou de existir (quem pediu a confirmação já confirmou): a linha fica `Skipped` e nada sai. Entra
-  com o fluxo que pede o tipo (H.4b em diante); tipo sem composer vai para `Failed` (`no_composer`).
+  com o fluxo que pede o tipo (H.4b em diante); tipo sem composer vai para `Failed` (`no_composer`). **Antes de montar**, a fila confere a recusa
+  de e-mail de relacionamento (`EmailOptOuts`; quem recusou fica `Skipped`, log `EmailSkippedOptedOut`), e **depois** recusa o e-mail de relacionamento que veio sem o cabeçalho
+  `List-Unsubscribe` (`Failed`, `missing_unsubscribe`; `EmailKinds.LacksUnsubscribe`). Ver `docs/admin-email.md`, seção 5.5.
 - **`EmailTemplates`**: um método por tipo de e-mail, em pt-BR, HTML simples (tabela, estilos em linha, sem imagem
   externa nem rastreamento) e a versão em texto puro. Sem biblioteca de templates.
 - **Configuração** (`Email`):
@@ -106,7 +109,7 @@ outbox_emails (Postgres) ──► EmailOutboxWorker (BackgroundService)
 ### Logs (`AppLog`)
 
 `EmailSent` (id da linha, tipo, usuário, tentativas), `EmailRetryScheduled` (motivo e próxima tentativa, `Warning`),
-`EmailFailed` (motivo, `Error`), `EmailSkipped`, `EmailThrottled` (limite da regra 6, `Warning`), `EmailProcessingFailed`
+`EmailFailed` (motivo, `Error`), `EmailSkipped` e `EmailSkippedOptedOut` (a pessoa recusou o e-mail), `EmailThrottled` (limite da regra 6, `Warning`), `EmailProcessingFailed`
 (exceção ao montar, `Error`), `EmailOutboxRunFailed` e `EmailOutboxCleaned`. O pedido em si não tem log: ele só existe
 se a gravação de quem pede der certo, e o log viria antes dela. **Nunca** o endereço, o assunto, o link ou o token (regra de
 segurança do `CLAUDE.md`, seção 8; o teste de arquitetura já recusa parâmetro com nome sensível).
@@ -122,10 +125,14 @@ segurança do `CLAUDE.md`, seção 8; o teste de arquitetura já recusa parâmet
 | `ResetPassword` | "esqueci a senha" | Crie uma senha nova no Prisma Money | `/nova-senha#u=…&t=…`, vale **1 hora** |
 | `PasswordChanged` | senha trocada ou redefinida | Sua senha do Prisma Money foi trocada | `/esqueci-senha`, para quem não reconhece a troca |
 | `ConfirmEmailReminder` | disparo do admin, para quem não confirmou há N dias | Falta só confirmar seu e-mail no Prisma Money | `/confirmar-email#u=…&t=…`, vale **3 dias** |
-| `MissYou` | disparo do admin, para quem está sem acesso há N dias (**bloqueado** até o descadastro) | Sentimos sua falta no Prisma Money | `/entrar` |
+| `MissYou` | disparo do admin, para quem está sem acesso há N dias e não recusou este e-mail (**de relacionamento**: leva o rodapé e o cabeçalho de descadastro) | Sentimos sua falta no Prisma Money | `/entrar`; no rodapé, `/descadastrar#t=…` (sem prazo); no cabeçalho, `POST /api/email/unsubscribe?t=…` |
 
 Os dois últimos não nascem de um pedido da pessoa: o dono os dispara pelo admin, com público, teto e travas próprios
 (`docs/admin-email.md`, 3.3). Não passam pelo limite do `EmailQueue`, e o conteúdo e o token também saem na hora do envio.
+
+**Só o `MissYou` é de relacionamento** (`EmailKinds.CategoryOf`): é o único que a pessoa pode deixar de receber, pelo link do rodapé, pelo botão "cancelar inscrição" do
+cliente de e-mail (RFC 8058) ou pelo menu da conta. Os e-mails de conta (os quatro primeiros e o lembrete de confirmação) **nunca** levam rodapé de descadastro nem
+cabeçalho, e a recusa não os atinge (`docs/admin-email.md`, seção 5).
 
 - Prazos diferentes pedem dois provedores de token no Identity (o padrão usa um só, de 1 dia, para tudo):
   `ConfirmEmailTokenProvider` e `ResetPasswordTokenProvider`. Cada token vale só para a sua finalidade.
@@ -252,7 +259,7 @@ em meia hora.
 
 - **Trocar o e-mail da conta** (pede confirmar o novo endereço): quando fizer falta.
 - **Aviso de login de aparelho novo, 2FA:** depois do cadastro público, se fizer sentido.
-- **E-mail em massa** (confirmação de quem travou, "sentimos sua falta"): o mecanismo de disparos existe desde a AE.4 (`docs/admin-email.md`, 3.3), com a trava de que e-mail de relacionamento só sai com o descadastro, que ainda não existe (AE.6, em espera por decisão do dono).
+- **E-mail em massa** (confirmação de quem travou, "sentimos sua falta"): feito (AE.4 a AE.7; `docs/admin-email.md`, 3.3 e 5). O de relacionamento sai com o descadastro (legítimo interesse, decisão do dono em 2026-11-04). Outros tipos (novidades, boletim) pediriam avaliação própria e, se forem propaganda, consentimento.
 - **E-mail de boas-vindas, resumo do mês, lembrete de fatura:** produto, não conta; cada um entra com decisão própria.
   A fila e o transporte já servem a eles.
 - **Webhook do Resend** (devolvido, marcado como spam): só com volume que justifique.

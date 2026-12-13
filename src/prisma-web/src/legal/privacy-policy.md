@@ -1,13 +1,14 @@
 # Política de Privacidade — Prisma Money
 
-**Versão**: v1.0 | **Vigência a partir de**: 15/10/2026
+**Versão**: v1.1 | **Vigência a partir de**: 04/11/2026
 
 ## Resumo
 
 - O Prisma Money é um app para você **organizar o próprio dinheiro**. Você digita suas contas, cartões, lançamentos e
   investimentos. **Hoje, o app não se conecta ao seu banco. Ele não pede senha de banco e não movimenta dinheiro.**
 - Usamos seus dados **para fazer o app funcionar para você**: guardar o que você lançou, calcular saldos, faturas e
-  carteira, manter sua conta segura e mandar os e-mails da conta.
+  carteira, manter sua conta segura, mandar os e-mails da conta e, se você ficar muito tempo sem entrar, um lembrete que
+  você recusa com um clique.
 - **Não vendemos seus dados, não mostramos anúncios e não usamos ferramentas de rastreamento.** O app usa um único
   cookie, o que mantém você conectado.
 - Seus dados ficam em servidores **nos Estados Unidos**, em empresas que prestam serviço para o Prisma Money.
@@ -33,13 +34,16 @@ atendimento.
 
 ### 3.1 Sua conta
 
-- **Dados**: endereço de e-mail e senha; se o e-mail já foi confirmado; e, por segurança, um contador de tentativas de
-  entrada erradas, que volta a zero quando você acerta a senha.
+- **Dados**: endereço de e-mail e senha; se o e-mail já foi confirmado; a data do seu último acesso (guardamos um dia por
+  vez, não cada vez que você abre o app); e, por segurança, um contador de tentativas de entrada erradas, que volta a
+  zero quando você acerta a senha.
 - **Como a senha é guardada**: nunca como você a digitou. Guardamos apenas um hash criptográfico feito com um algoritmo
   próprio para senhas (PBKDF2, do ASP.NET Core Identity), com sal e muitas iterações. Ele foi feito para tornar
   inviável, na prática, descobrir a senha original a partir do que fica guardado.
-- **Para quê**: criar e manter sua conta, confirmar que o e-mail é seu, permitir que você entre e recupere o acesso.
-- **Base legal**: execução de contrato (art. 7º, V): o uso do app que você contratou ao aceitar os Termos de Uso.
+- **Para quê**: criar e manter sua conta, confirmar que o e-mail é seu, permitir que você entre e recupere o acesso. A
+  data do último acesso serve também para saber quem está há muito tempo sem entrar, para o lembrete da seção 3.3.
+- **Base legal**: execução de contrato (art. 7º, V): o uso do app que você contratou ao aceitar os Termos de Uso. A data
+  do último acesso, usada só para o lembrete da seção 3.3, tem o legítimo interesse como base (art. 7º, IX).
 - **Por quanto tempo**: enquanto a conta existir.
 
 ### 3.2 O que você registra no app
@@ -64,15 +68,29 @@ atendimento.
   - as descrições são usadas só para mostrar e organizar os seus lançamentos, nunca para publicidade, perfil ou
     qualquer outra finalidade.
 
-### 3.3 E-mails da sua conta
+### 3.3 E-mails da sua conta e lembretes
 
 - **Dados**: seu endereço de e-mail e o tipo de mensagem (confirmação de e-mail, senha nova, aviso de senha trocada,
   aviso de tentativa de cadastro com o seu e-mail).
-- **Para quê**: enviar só as mensagens necessárias para a conta. **Não enviamos propaganda.**
+- **Para quê**: enviar as mensagens necessárias para a conta. **Não enviamos propaganda.**
 - **Base legal**: execução de contrato (art. 7º, V).
 - **Por quanto tempo**: o registro de cada envio no app é apagado em **30 dias**. Os links enviados deixam de valer
   sozinhos: o de confirmação em 3 dias e o de senha nova em 1 hora. O fornecedor de envio guarda os próprios registros
   de entrega pelo prazo dele (seção 5).
+
+**Lembrete de que sentimos sua falta (você pode recusar)**
+
+- **Dados**: seu endereço de e-mail e a data do seu último acesso.
+- **Para quê**: se você ficar um tempo sem entrar, o Prisma Money pode mandar um e-mail convidando você a voltar. É um
+  e-mail de relacionamento, enviado de vez em quando, por decisão de uma pessoa e não de forma automática, e nunca é
+  propaganda nem é enviado a quem não tem conta.
+- **Base legal**: legítimo interesse (art. 7º, IX, e art. 10): manter contato com quem já usa o app e pode querer
+  voltar. Pesamos a sua expectativa e o impacto, que é baixo, e você pode recusar quando quiser.
+- **Como parar de receber**: pelo link **Deixar de receber este tipo de e-mail**, no fim de cada lembrete (também pelo
+  botão "cancelar inscrição" do seu aplicativo de e-mail, quando ele mostra), ou por **E-mails**, no menu da conta. Vale
+  na hora, sem justificativa e sem senha, e **não afeta** os e-mails da conta (confirmação, senha nova, avisos de
+  segurança). Para voltar a receber, só você, dentro do app.
+- **Por quanto tempo**: o registro de que você recusou fica enquanto a conta existir e sai junto com ela.
 
 ### 3.4 Segurança e funcionamento do serviço
 
@@ -129,7 +147,7 @@ funcionar, cada uma só com o necessário:
 | Empresa | Para quê | Onde | O que recebe |
 |---|---|---|---|
 | Railway | hospedagem do app e do banco de dados | Estados Unidos (costa oeste) | todos os dados do app e os registros da seção 3.4 |
-| Resend | envio dos e-mails da conta | Estados Unidos (envio pela região de São Paulo) | seu e-mail e o conteúdo da mensagem |
+| Resend | envio dos e-mails da conta e dos lembretes | Estados Unidos (envio pela região de São Paulo) | seu e-mail e o conteúdo da mensagem |
 | Cloudflare | endereço do site (DNS), guarda da cópia de segurança criptografada e repasse das mensagens enviadas ao contato | Estados Unidos e rede global | a cópia criptografada (sem a chave) e as mensagens enviadas ao contato |
 | Google (Gmail) | caixa de entrada onde chegam as mensagens enviadas ao contato | Estados Unidos e rede global | as mensagens que você enviar ao contato |
 
@@ -153,6 +171,8 @@ Pela LGPD (art. 18), você pode pedir:
 - **anonimização, bloqueio ou eliminação** de dados desnecessários, excessivos ou tratados em desacordo com a lei;
 - **portabilidade** dos seus dados para outro serviço, nos termos da regulamentação da ANPD;
 - **eliminação** dos seus dados;
+- **oposição** ao lembrete por e-mail da seção 3.3 (art. 18, § 2º): a qualquer momento, pelo link do e-mail ou pelo menu
+  da conta, sem justificar;
 - **informação** sobre com quem compartilhamos seus dados (seção 5);
 - **informação** sobre as consequências de não fornecer dados.
 
@@ -223,6 +243,8 @@ Cada versão desta política tem número e data de vigência, e as anteriores fi
 **Histórico de versões**
 
 - v1.0 (15/10/2026): publicação inicial.
+- v1.1 (04/11/2026): nova finalidade, o lembrete por e-mail de quem fica muito tempo sem entrar (seção 3.3, com base
+  legal e como recusar), o uso da data do último acesso para isso (seção 3.1) e o direito de oposição (seção 7).
 - v1.0 (20/10/2026): texto esclarecido, sem mudança de finalidade, base legal, retenção ou compartilhamento: a renda fixa
   (objetivos, aportes e resgates) entre os dados que você registra, a observação do aporte entre os textos livres e o
   Banco Central entre as fontes públicas de dados de mercado. Por ser esclarecimento, continua na versão 1.0.

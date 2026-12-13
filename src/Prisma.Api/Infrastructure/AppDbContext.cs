@@ -87,9 +87,13 @@ public sealed class AppDbContext(
     // Fila de e-mails a enviar (docs/email.md, seção 3). Sem filtro: a tarefa atende todo mundo.
     public DbSet<OutboxEmail> OutboxEmails => Set<OutboxEmail>();
 
-public DbSet<EmailCampaign> EmailCampaigns => Set<EmailCampaign>();
+    // Disparos do admin e quem entrou em cada um (docs/admin-email.md, seção 4); sem filtro, só a API escreve.
+    public DbSet<EmailCampaign> EmailCampaigns => Set<EmailCampaign>();
 
-public DbSet<EmailCampaignRecipient> EmailCampaignRecipients => Set<EmailCampaignRecipient>();
+    public DbSet<EmailCampaignRecipient> EmailCampaignRecipients => Set<EmailCampaignRecipient>();
+
+    // Quem deixou de receber o e-mail de relacionamento (docs/admin-email.md, seção 5). Sem filtro: o pedido do link chega sem sessão.
+    public DbSet<EmailOptOut> EmailOptOuts => Set<EmailOptOut>();
 
     // Contas apagadas nos últimos 90 dias, para apagar de novo depois de restaurar um backup (etapa A.3). Sem filtro.
     public DbSet<DeletedAccount> DeletedAccounts => Set<DeletedAccount>();
@@ -120,6 +124,9 @@ public DbSet<EmailCampaignRecipient> EmailCampaignRecipients => Set<EmailCampaig
         // existe para não mandar o mesmo modelo duas vezes à mesma pessoa; só a API escreve, e a conta apagada o leva (cascata).
         typeof(EmailCampaign),
         typeof(EmailCampaignRecipient),
+        // Quem deixou de receber o e-mail de relacionamento: o pedido chega sem sessão (link e cliente de e-mail), então não há dono para o
+        // filtro; a conta apagada o leva (cascata) e a pessoa só mexe na própria linha (docs/admin-email.md, seção 5).
+        typeof(EmailOptOut),
         // Contas apagadas: o dono não existe mais; só a limpeza lê (AccountEraser).
         typeof(DeletedAccount),
     };
