@@ -110,8 +110,9 @@ public static class RedemptionBatches
             var book = await RateBook.Load(db, clock, ct);
             var plan = BuildPlan(deposits.Value, previous, book, req.RedemptionDate, req.All, req.GrossCents, req.NetCents,
                 id => RequestOf(req.ClientRequestId, id));
+            // O mesmo pedido pode ter gravado entre a conferência de cima e a leitura dos saldos: a recusa (sem saldo) seria dele mesmo.
             if (plan.Error is { } refused)
-                return refused;
+                return await Existing(derived, ct) is { Count: > 0 } overtaken ? await Respond(overtaken, ct) : refused;
 
             if (req.Funding is { } funding)
             {

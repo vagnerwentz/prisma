@@ -81,8 +81,9 @@ public static class Redemptions
             var book = await RateBook.Load(db, clock, ct);
             var created = FixedIncomeRedemption.Create(
                 deposit, previous, book.History, req.RedemptionDate, req.GrossCents, req.NetCents, req.ClientRequestId, clock.Today);
+            // O mesmo pedido pode ter gravado entre a conferência de cima e a leitura do que sobrou: a recusa (sem saldo) seria dele mesmo.
             if (!created.IsSuccess)
-                return created.Error;
+                return await Existing(depositId, req.ClientRequestId, ct) is { } overtaken ? overtaken : created.Error;
 
             if (req.Funding is { } funding)
             {

@@ -61,10 +61,11 @@ public sealed class FixedIncomeRedemptionBatchApiTests(PostgresFixture postgres)
     }
 
     // `thirdFunded: false` deixa o terceiro aporte só acompanhado (não saiu de uma conta pelo app).
-    private async Task<Scenario> Start(bool thirdFunded = true)
+    private async Task<Scenario> Start(bool thirdFunded = true, RunAfterQuery? between = null)
     {
         var factory = new PrismaApiFactory(
-            postgres.ConnectionString, new Dictionary<string, string> { ["Rates:Sync:Enabled"] = "false" }, new FakeClock(Monday));
+            postgres.ConnectionString, new Dictionary<string, string> { ["Rates:Sync:Enabled"] = "false" }, new FakeClock(Monday),
+            services: between is null ? null : between.Register);
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -401,6 +402,26 @@ public sealed class FixedIncomeRedemptionBatchApiTests(PostgresFixture postgres)
         responses.Count(r => r.StatusCode == HttpStatusCode.OK).ShouldBeGreaterThan(0);
         foreach (var deposit in s.All)
             (await List(s.Client, deposit)).Count.ShouldBe(1);
+    }
+
+    // O toque duplo no pior momento: o segundo pedido já conferiu que não havia nada gravado, e o primeiro grava antes de ele ler o saldo.
+    // Sem conferir de novo, ele responderia erro (sem saldo, no "tudo"; conflito, numa parte) para algo que deu certo.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_repeated_request_overtaken_by_the_first_one_returns_what_was_created(bool all)
+    {
+        var between = new RunAfterQuery("client_request_id = ");
+        await using var s = await Start(between: between);
+        var request = Guid.NewGuid();
+        long? gross = all ? null : 100_000;
+        BatchDto? first = null;
+        between.Arm(async () => first = await BatchOk(s.Client, s.All, FirstDay, all: all, gross: gross, request: request));
+
+        var repeated = await BatchOk(s.Client, s.All, FirstDay, all: all, gross: gross, request: request);
+
+        between.Ran.ShouldBeTrue();
+        repeated.Redemptions.Select(r => r.Id).ShouldBe(first!.Redemptions.Select(r => r.Id), ignoreOrder: true);
     }
 
     [Fact]

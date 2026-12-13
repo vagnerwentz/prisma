@@ -148,7 +148,9 @@ reality, so the monthly numbers match your bank account instead of your receipts
   documents keep eight decimal places, and only the final amount becomes cents.
 - **Tests that prove themselves.** Rules about money and dates are tested before they are written,
   integration tests run against a real PostgreSQL (Testcontainers, never an in-memory provider), and
-  new rules are checked by breaking them on purpose and watching a test fail.
+  new rules are checked by breaking them on purpose and watching a test fail. Each integration test class gets its own database,
+  cloned from an already migrated template, so classes run in parallel without seeing each other's data, and races are
+  reproduced on demand by running a second request right after a chosen query of the first.
 - **Email that never blocks a request.** Emails go through an outbox table written in the same transaction as their
   reason, and a background worker sends them with growing retry delays for up to 24 hours: the provider being down
   never fails a sign-up. The provider (Resend, over plain HTTP) sits behind an interface, and no link or token is ever
