@@ -9,11 +9,18 @@ export type TransactionFilters = NonNullable<paths['/transactions']['get']['para
 
 // Período pela data da compra (docs/fase-1.md): a lista mostra o que aconteceu em cada dia. Vindo
 // de uma categoria do resumo, pela data de caixa (dateBasis: 'Settlement', docs/fase-2.md, 2.2).
-export function useTransactions(filters: TransactionFilters) {
+export function useTransactions(filters: TransactionFilters, { enabled = true } = {}) {
   return useQuery({
     queryKey: [...transactionsKey, filters],
-    // Trocar de mês ou de filtro mantém a lista anterior, esmaecida, até a nova chegar.
-    placeholderData: keepPreviousData,
+    enabled,
+    // Trocar de mês mantém a lista anterior, esmaecida, até a nova chegar. De um modo para outro (2.16), não:
+    // o total seria calculado com a lista errada.
+    placeholderData: (previous, previousQuery) => {
+      const before = previousQuery?.queryKey[1] as TransactionFilters | undefined
+      return before && before.dateBasis === filters.dateBasis && String(before.type) === String(filters.type)
+        ? keepPreviousData(previous)
+        : undefined
+    },
     queryFn: async () => unwrap(await api.GET('/transactions', { params: { query: filters } })),
   })
 }

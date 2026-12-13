@@ -1295,6 +1295,34 @@ dinheiro)
   ficou com uma só); conferido com toques reais em 320, 390 e 1280px, claro e escuro, inclusive desligar o
   débito automático de uma série.)* Tela "Recorrências": a seção "Débitos automáticos" e a linha da aba Contas.
 
+### 2.16 Explorar os lançamentos (etapa 2.28)
+
+Pedido do dono (2026-12-13): entender entradas e saídas sem sair da lista. Nenhuma mudança de API.
+
+1. Lançamentos tem três modos: **Tudo** (como antes: pela data da compra), **Saídas** e **Entradas** (pela
+   `SettlementDate`, como o Resumo). Não há botão para trocar a data.
+2. **Saídas** = despesas − estornos; **Entradas** = receitas. Sem filtro, o total é o "Saiu" e o "Entrou" do Resumo.
+   Transferência e liquidação de nota ficam fora dos dois.
+3. A divisão é pela categoria raiz. Provento (`PayoutKind`) forma a faixa "Proventos"; sem categoria, "Sem
+   categoria". Faixa com líquido zero ou negativo some, com o aviso de estornos da 2.2. Dentro de uma categoria, a
+   divisão é pelas subcategorias, e o lançado direto na raiz é "Geral" (proventos: Dividendos, JCP, Rendimentos).
+4. **Comparação** com o mês anterior, com os mesmos filtros. No mês em curso, os dois vão até o dia de hoje (no
+   último dia do mês, os meses inteiros), e o que passa de hoje aparece como "previsto". Mês futuro não compara.
+   Exemplo (hoje 13/12): novembro tem 100,00 no dia 5 e 900,00 no dia 20; dezembro, 150,00 no dia 4 e 50,00 no dia
+   28. A comparação é 150,00 contra 100,00 (50,00 a mais) e há 50,00 previstos; o total do mês é 200,00.
+5. **Busca** sem acento e sem diferenciar maiúsculas, na descrição, categoria e subcategoria. Filtro de conta. Busca e
+   conta valem nos três modos e entram no total, na divisão, na comparação e na lista.
+6. Em Saídas, por dia, as compras no cartão de um mesmo vencimento formam um bloco "Fatura <cartão>", fechado, que
+   abre sozinho com categoria, busca ou conta filtrada.
+7. **Por lugar** (Saídas e Entradas): junta pela descrição sem acento e caixa, do maior total para o menor, com
+   quantas vezes e a média.
+8. Na URL: `tipo` (`saidas`, `entradas`), `categoria` (id da raiz, `sem` ou `proventos`), `sub`, `conta`, `por=lugar`.
+   `categoria` sem `tipo` (link antigo) é Saídas.
+9. Parcela aberta em Saídas abre a **compra inteira** (todas as parcelas), nunca só a do mês: editar a compra com uma
+   parcela só a encolheria (defeito da lista filtrada por categoria, corrigido aqui).
+10. No Resumo, "Entrou" e "Saiu" abrem a lista no modo correspondente. "Onde foi o dinheiro" sai da Análise (a
+    divisão agora mora em Lançamentos); o endpoint `/dashboard/categories` fica, para a tela aberta antes do deploy.
+
 ## 3. Endpoints
 
 ```
@@ -1499,6 +1527,9 @@ que é análise, e no computador ocupa uma coluna estreita. Cada tela passa a re
   "Saiu", que liga as duas.
 - Conferido nos modos claro e escuro, em 320, 390 e 1280px.
 
+A etapa 2.28 (2.16) mudou dois pontos desta divisão: "Saiu" e "Entrou" abrem os Lançamentos já filtrados, e "Onde
+foi o dinheiro" saiu da Análise (a divisão por categoria é o quadro dos Lançamentos). "Ver análise" continua.
+
 **Por que o gasto mudou na tela (etapa 2.10):**
 
 - **Na Análise, no topo:** o cabeçalho "Gastou 6% a mais que em agosto (+R$ 150,00)" e os motivos,
@@ -1648,5 +1679,11 @@ que é análise, e no computador ocupa uma coluna estreita. Cada tela passa a re
   texto da previsão.
 
 ### Frontend (Vitest)
+
+Explorar os lançamentos (etapa 2.28, `explore.test.ts` e `editing.test.ts`): estorno abate a despesa; subcategoria
+soma na raiz e o lançado na raiz é "Geral"; proventos à parte; faixa zerada ou negativa some com o aviso; busca sem
+acento; comparação no mesmo trecho no mês em curso, mês inteiro no último dia e nos passados, sem comparar mês
+futuro; "por lugar" junta sem caixa nem acento; o cartão vira um bloco por vencimento; o painel de uma parcela vista
+pela data de caixa abre a compra inteira.
 
 - Participação por categoria arredondada; variação percentual das despesas, com mês anterior zero.

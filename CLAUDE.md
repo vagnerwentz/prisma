@@ -602,7 +602,7 @@ por conversa, arquivo versionado ou histórico do shell.
 - **Desempenho:** nada de importar conjuntos inteiros de ícones; telas secundárias com `lazy`;
   confira o tamanho do pacote principal no `npm run build` ao adicionar dependência. Linha de lista
   longa é memoizada (`memo`) e recebe só dados e callbacks estáveis (ex.: o setter do estado, com a
-  chave da linha): abrir um painel não pode redesenhar a lista inteira (`TransactionsPage`).
+  chave da linha): abrir um painel não pode redesenhar a lista inteira (`EntryRow`, em `EntryRows.tsx`).
 - **O sino** (2.26) é o que falta conferir, não uma caixa de avisos: conta os lançamentos a conferir, e cada
   um sai quando é resolvido. Os eventos da carteira a conferir (I.7c2) entram no mesmo número, mas viram uma linha só no
   painel, que leva a Investimentos (onde se confere cada um): o sino não cresce com eles. Nada de "marcar todas como lidas", que deixaria a estimativa passar por valor
@@ -633,10 +633,15 @@ por conversa, arquivo versionado ou histórico do shell.
   O envio pede uma **confirmação que carrega a contagem exata e uma chave de pedido estável** (nunca um `clientRequestId` novo a cada
   toque); contagem velha (409) mostra o motivo e atualiza. O botão de enviar diz por que está desabilitado. Nunca mostra quem são as pessoas.
 - **E-mails da pessoa na tela** (`docs/admin-email.md`, 5.4 e 5.7): `/descadastrar#t=…` (com ou sem sessão, no `AuthShell`) **pergunta e só grava no botão** (um POST), nunca ao abrir; depois diz que os e-mails da conta continuam e onde voltar. `/preferencias-de-email` ("E-mails", no menu da conta) é uma caixa "Lembretes e novidades do Prisma Money", marcada se a pessoa recebe; o texto nunca promete um "aceite" que não houve (a base é o legítimo interesse) e nunca chama de propaganda. O texto e o estado da tela do link estão em `emailPreferences.ts`, com teste.
-- **Resumo × Análise:** o Resumo (`/`) é de relance (destaque, Entrou/Saiu/Aportado, Hoje); o que
-  explica o mês vai na Análise (`/analise`), e o que olha para a frente, na seção "Daqui para frente"
-  dela. Bloco novo entra na tela da pergunta que responde, não no fim do Resumo. O `?mes=` passa
-  entre as telas (`withMonth`).
+- **Resumo × Lançamentos × Análise:** o Resumo (`/`) é de relance, "como estou?" (destaque, Entrou/Saiu/Aportado,
+  Hoje); os Lançamentos respondem "o que foi esse dinheiro?"; a Análise, "está melhorando, e o que vem pela
+  frente?" (por que mudou, parcelas herdadas, comparativo, "Daqui para frente"). Bloco novo entra na tela da
+  pergunta que responde. O `?mes=` passa entre as telas (`withMonth`).
+- **Lançamentos na tela** (`docs/fase-2.md`, 2.16): Tudo (data da compra), Saídas e Entradas (data de caixa, sem
+  botão para trocar), com o quadro do total, a divisão por categoria, a comparação no mesmo período, busca, conta,
+  "Por dia / Por lugar" e, em Saídas, o bloco "Fatura". "Entrou" e "Saiu" do Resumo abrem o modo correspondente. As
+  contas da tela moram em `explore.ts`, com teste; um filtro vale para o número, a divisão e a lista. Parcela aberta
+  pela data de caixa abre a compra inteira (`sheetEntry`): com uma parcela só, salvar encolheria a compra.
 - **Página de apresentação** (`docs/landing.md`): as mesmas peças e tokens do app; o movimento pode encenar (D8). O app
   aparece por vídeos e números gravados de um usuário de exemplo (nunca dado real); mudou muito uma tela mostrada,
   grava-se de novo. Toda conta que a página mostra (fatura, parcelas, rateio, preço médio) sai de `demoMath.ts`, com

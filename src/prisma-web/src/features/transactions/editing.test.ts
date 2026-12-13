@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editKind, entryKey, findEntry } from './editing'
+import { editKind, entryKey, findEntry, sheetEntry } from './editing'
 import { buildTimeline } from './timeline'
 
 const base = { purchaseDate: '2026-03-10', amountCents: 1000, statementId: null, installmentPurchaseId: null, installmentNumber: null }
@@ -58,5 +58,25 @@ describe('findEntry', () => {
 
   it('entryKey e findEntry são inversos', () => {
     for (const entry of days.flatMap((d) => d.entries)) expect(findEntry(days, entryKey(entry))).toBe(entry)
+  })
+})
+
+describe('sheetEntry', () => {
+  const installment = (n: number) => ({
+    id: `p${n}`,
+    purchaseDate: '2026-10-15',
+    amountCents: 20_000,
+    installmentPurchaseId: 'zara',
+    installmentNumber: n,
+  })
+
+  it('opens the whole purchase when the list only holds one installment of it', () => {
+    const days = buildTimeline([installment(2)])
+    expect(sheetEntry(days, null, 'zara')).toMatchObject({ totalCents: 20_000 })
+    expect(sheetEntry(days, [installment(1), installment(2), installment(3)], 'zara')).toMatchObject({ totalCents: 60_000 })
+  })
+
+  it('has nothing to show once the purchase is gone', () => {
+    expect(sheetEntry(buildTimeline([installment(2)]), [], 'zara')).toBeUndefined()
   })
 })

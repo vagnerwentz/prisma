@@ -609,6 +609,13 @@ fatura paga > compra presa > datas editadas > previsão.
   *Pronto quando:* Vitest do reconhecimento (ordem, nome inteiro, falsos positivos), provado com mutação;
   telas de contas e da "Nova conta" conferidas em 390px, claro e escuro; pacote principal do mesmo tamanho.
 
+- [x] **2.28 Explorar os lançamentos** (pedido do dono, 2026-12-13)
+  Lançamentos ganha Tudo, Saídas e Entradas, busca, conta, divisão por categoria e subcategoria, comparação no mesmo
+  período, fatura em bloco e "por lugar"; o Resumo leva a ela e "Onde foi o dinheiro" sai da Análise
+  (`docs/fase-2.md`, 2.16). Pronto quando: os totais sem filtro batem com o Resumo, as regras 3 a 7 e 9 têm teste no
+  Vitest e as telas foram conferidas em 320, 390 e 1280, claro e escuro. Feita em 2026-12-13, sem mudança de API.
+  Corrigiu junto um defeito da lista filtrada por categoria (salvar uma compra parcelada a encolhia para a parcela
+  do mês).
 ## Hospedagem para uso próprio
 
 Antes da Fase 3, a pedido: usar o Prisma no dia a dia exige que ele abra fora de casa, com

@@ -9,16 +9,15 @@ import { formatMonth, monthOf, todayInSaoPaulo } from '@/lib/dates'
 import { toMonthParam, useMonthParam } from '@/lib/monthParam'
 import { useMonthlySummary } from './queries'
 
-// Cada bloco carrega sob demanda: os ladrilhos trazem os logos de marca, o comparativo traz o Recharts.
-const CategoryBreakdown = lazy(() => import('./CategoryBreakdown').then((m) => ({ default: m.CategoryBreakdown })))
+// Cada bloco carrega sob demanda: o comparativo traz o Recharts.
 const HistoryChart = lazy(() => import('./HistoryChart'))
 const InheritedInstallments = lazy(() => import('./CommitmentBlocks').then((m) => ({ default: m.InheritedInstallments })))
 const CommittedMonths = lazy(() => import('./CommitmentBlocks').then((m) => ({ default: m.CommittedMonths })))
 const VariationBlock = lazy(() => import('./VariationBlock').then((m) => ({ default: m.VariationBlock })))
 
-// Análise: "para onde foi e por quê?" (docs/fase-2.md, 4, etapa 2.9). O Resumo fica de relance; aqui
-// ficam por que o gasto mudou, categorias, parcelas herdadas, comparativo e o que vem pela frente, no
-// mesmo mês da URL.
+// Análise: "está melhorando, e o que vem pela frente?" (docs/fase-2.md, 4, etapas 2.9 e 2.28). Aqui ficam por
+// que o gasto mudou, parcelas herdadas, comparativo e o que vem pela frente, no mesmo mês da URL. A divisão por
+// categoria mora em Lançamentos.
 export function AnalysisPage() {
   const [month, setMonth] = useMonthParam()
   const param = toMonthParam(month)
@@ -76,19 +75,14 @@ export function AnalysisPage() {
           // os wrappers deixam de ser "contents" e viram colunas, cada uma com os seus blocos.
           <div className="flex flex-col gap-6 lg:grid lg:grid-cols-2 lg:items-start">
             <div className="contents lg:flex lg:flex-col lg:gap-6">
-              <div className="order-1">
-                <Suspense fallback={<Skeleton className="h-48 w-full rounded-2xl" />}>
-                  <CategoryBreakdown month={param} />
-                </Suspense>
-              </div>
-              <div className="order-3">
+              <div className="order-2">
                 <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
                   <HistoryChart month={param} onSelect={setMonth} />
                 </Suspense>
               </div>
             </div>
             <div className="contents lg:flex lg:flex-col lg:gap-6">
-              <div className="order-2">
+              <div className="order-1">
                 <Suspense fallback={<Skeleton className="h-56 w-full rounded-2xl" />}>
                   <InheritedInstallments month={param} monthName={monthName} />
                 </Suspense>

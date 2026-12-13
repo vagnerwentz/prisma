@@ -3,7 +3,6 @@ import { api, unwrap, type Schemas } from '@/lib/api'
 import { dashboardKey, netWorthKey } from '@/lib/queryKeys'
 
 export type MonthlySummary = Schemas['GetMonthlySummaryResponse']
-export type CategoryTotal = Schemas['ListCategoryTotalsItem']
 
 // As consultas por mês mantêm o mês anterior na tela enquanto o novo carrega (placeholderData): trocar
 // de mês é a ação mais frequente, e o esqueleto piscando a cada toque fazia a página pular. A tela
@@ -15,16 +14,6 @@ export function useMonthlySummary(month: string) {
     queryKey: [...dashboardKey, 'summary', month],
     placeholderData: keepPreviousData,
     queryFn: async () => unwrap(await api.GET('/dashboard/summary', { params: { query: { month } } })),
-  })
-}
-
-// Despesas do mês pela categoria raiz, estornos abatidos, maior primeiro; sem categoria vem com id e
-// nome nulos. hiddenRefundCents: estorno que sumiu com categorias zeradas (docs/fase-2.md, 2.5).
-export function useCategoryTotals(month: string) {
-  return useQuery({
-    queryKey: [...dashboardKey, 'categories', month],
-    placeholderData: keepPreviousData,
-    queryFn: async () => unwrap(await api.GET('/dashboard/categories', { params: { query: { month } } })),
   })
 }
 
